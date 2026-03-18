@@ -1,0 +1,5 @@
+target/
+.env
+.vscode/
+.DS_Store
+postgres_data/
