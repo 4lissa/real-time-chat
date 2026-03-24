@@ -1,12 +1,14 @@
-use sqlx::FromRow;
 use serde::{Deserialize, Serialize};
+use sqlx::FromRow;
+use time::OffsetDateTime;
+use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Serialize, Deserialize, FromRow, Clone)]
 pub struct User {
-    pub id: i32,
-    pub username: String,
-    pub email: String,
+    pub id:            Uuid,
+    pub username:      String,
+    pub email:         String,
     pub password_hash: String,
-    pub created_at: time::OffsetDateTime,
-    pub updated_at: time::OffsetDateTime,
+    pub created_at:    OffsetDateTime,
+    pub updated_at:    OffsetDateTime,
 }

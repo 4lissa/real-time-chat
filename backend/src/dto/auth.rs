@@ -11,20 +11,7 @@ pub struct SignupRequest {
     pub password: String,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct LoginRequest {
-    pub email: String,
-    pub password: String,
-}
-
 #[derive(Debug, Serialize)]
 pub struct AuthResponse {
-    pub token: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct UserResponse {
-    pub id: i32,
-    pub username: String,
-    pub email: String,
+    pub message: String,
 }
