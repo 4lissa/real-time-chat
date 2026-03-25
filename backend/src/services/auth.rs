@@ -5,7 +5,7 @@ use time::OffsetDateTime;
 use jsonwebtoken::{encode, EncodingKey, Header};
 use serde::{Deserialize, Serialize};
 
-use crate::dto::auth::{SignupRequest, AuthResponse, LoginRequest, LoginResponse, RefreshResponse};
+use crate::dto::auth::{SignupRequest, AuthResponse, LoginRequest, LoginResponse, RefreshResponse, UserResponse};
 use crate::errors::AppError;
 use crate::repositories::user as user_repo;
 use crate::repositories::refresh_token as refresh_token_repo;
@@ -117,4 +117,17 @@ pub async fn refresh(
     .map_err(|e| AppError::InternalError(e.to_string()))?;
 
     Ok(RefreshResponse { access_token })
+}
+
+pub async fn me(pool: &PgPool, user_id: Uuid) -> Result<UserResponse, AppError> {
+    let user = user_repo::find_by_id(pool, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;
+
+    Ok(UserResponse {
+        id:         user.id,
+        username:   user.username,
+        email:      user.email,
+        created_at: user.created_at,
+    })
 }

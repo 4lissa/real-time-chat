@@ -2,7 +2,7 @@ use axum::{middleware, routing::{get, post}, Router};
 use std::sync::Arc;
 
 use crate::AppState;
-use crate::handlers::auth::{signup, login, logout, refresh};
+use crate::handlers::auth::{signup, login, logout, refresh, me};
 use crate::middleware::auth::require_auth;
 
 async fn health() -> &'static str {
@@ -19,7 +19,7 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/auth/refresh", post(refresh));
 
     let protected_routes = Router::new()
-        .route("/health/protected", get(health))
+        .route("/me", get(me))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             require_auth,

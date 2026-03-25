@@ -1,4 +1,7 @@
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
+use time::serde::rfc3339;
+use uuid::Uuid;
 use validator::Validate;
 
 #[derive(Debug, Deserialize, Validate)]
@@ -38,4 +41,13 @@ pub struct LoginResponse {
 #[derive(Debug, Serialize)]
 pub struct RefreshResponse {
     pub access_token: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UserResponse {
+    pub id:         Uuid,
+    pub username:   String,
+    pub email:      String,
+    #[serde(with = "rfc3339")]
+    pub created_at: OffsetDateTime,
 }
