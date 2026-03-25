@@ -1,9 +1,20 @@
 use sqlx::PgPool;
 use validator::Validate;
+use uuid::Uuid;
+use time::OffsetDateTime;
+use jsonwebtoken::{encode, EncodingKey, Header};
+use serde::{Deserialize, Serialize};
 
-use crate::dto::auth::{AuthResponse, SignupRequest};
+use crate::dto::auth::{AuthResponse, SignupRequest, LoginRequest, LoginResponse};
 use crate::errors::AppError;
 use crate::repositories::user as user_repo;
+use crate::repositories::refresh_token as refresh_token_repo;
+
+#[derive(Serialize, Deserialize)]
+pub struct Claims {
+    pub sub: String,
+    pub exp: i64,
+}
 
 pub async fn signup(pool: &PgPool, req: SignupRequest) -> Result<AuthResponse, AppError> {
     req.validate()
@@ -21,5 +32,49 @@ pub async fn signup(pool: &PgPool, req: SignupRequest) -> Result<AuthResponse, A
 
     Ok(AuthResponse {
         message: "Account created successfully".to_string(),
+    })
+}
+
+pub async fn login(
+    pool:       &PgPool,
+    jwt_secret: &str,
+    req:        LoginRequest,
+) -> Result<LoginResponse, AppError> {
+    req.validate()
+        .map_err(|e| AppError::ValidationError(e.to_string()))?;
+
+    let user = user_repo::find_by_email(pool, &req.email)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;
+
+    let valid = bcrypt::verify(&req.password, &user.password_hash)
+        .map_err(|e| AppError::InternalError(e.to_string()))?;
+    if !valid {
+        return Err(AppError::Unauthorized("Invalid credentials".to_string()));
+    }
+
+    let exp = (OffsetDateTime::now_utc() + time::Duration::minutes(15))
+        .unix_timestamp();
+
+    let claims = Claims {
+        sub: user.id.to_string(),
+        exp,
+    };
+
+    let access_token = encode(
+        &Header::default(),
+        &claims,
+        &EncodingKey::from_secret(jwt_secret.as_bytes()),
+    )
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+
+    let refresh_token   = Uuid::new_v4().to_string();
+    let refresh_expires = OffsetDateTime::now_utc() + time::Duration::days(7);
+
+    refresh_token_repo::create(pool, user.id, &refresh_token, refresh_expires).await?;
+
+    Ok(LoginResponse {
+        access_token,
+        refresh_token,
     })
 }
