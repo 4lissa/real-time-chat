@@ -78,3 +78,11 @@ pub async fn login(
         refresh_token,
     })
 }
+
+pub async fn logout(pool: &PgPool, refresh_token: &str) -> Result<AuthResponse, AppError> {
+    refresh_token_repo::delete(pool, refresh_token).await?;
+
+    Ok(AuthResponse {
+        message: "Logged out successfully".to_string(),
+    })
+}

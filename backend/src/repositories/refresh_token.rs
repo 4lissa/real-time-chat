@@ -23,3 +23,15 @@ pub async fn create(
 
     Ok(())
 }
+
+pub async fn delete(pool: &PgPool, token: &str) -> Result<(), AppError> {
+    sqlx::query!(
+        "DELETE FROM refresh_tokens WHERE token = $1",
+        token
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+
+    Ok(())
+}
