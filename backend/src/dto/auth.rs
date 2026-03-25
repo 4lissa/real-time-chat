@@ -20,7 +20,7 @@ pub struct LoginRequest {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct LogoutRequest {
+pub struct TokenRequest {
     pub refresh_token: String,
 }
 
@@ -33,4 +33,9 @@ pub struct AuthResponse {
 pub struct LoginResponse {
     pub access_token: String,
     pub refresh_token: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RefreshResponse {
+    pub access_token: String,
 }

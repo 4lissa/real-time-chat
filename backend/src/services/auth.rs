@@ -5,7 +5,7 @@ use time::OffsetDateTime;
 use jsonwebtoken::{encode, EncodingKey, Header};
 use serde::{Deserialize, Serialize};
 
-use crate::dto::auth::{AuthResponse, SignupRequest, LoginRequest, LoginResponse};
+use crate::dto::auth::{SignupRequest, AuthResponse, LoginRequest, LoginResponse, RefreshResponse};
 use crate::errors::AppError;
 use crate::repositories::user as user_repo;
 use crate::repositories::refresh_token as refresh_token_repo;
@@ -85,4 +85,36 @@ pub async fn logout(pool: &PgPool, refresh_token: &str) -> Result<AuthResponse, 
     Ok(AuthResponse {
         message: "Logged out successfully".to_string(),
     })
+}
+
+pub async fn refresh(
+    pool:          &PgPool,
+    jwt_secret:    &str,
+    refresh_token: &str,
+) -> Result<RefreshResponse, AppError> {
+
+    let token_data = refresh_token_repo::find_by_token(pool, refresh_token)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("Invalid refresh token".to_string()))?;
+    if token_data.expires_at < OffsetDateTime::now_utc() {
+        refresh_token_repo::delete(pool, refresh_token).await?;
+        return Err(AppError::Unauthorized("Refresh token expired".to_string()));
+    }
+
+    let exp = (OffsetDateTime::now_utc() + time::Duration::minutes(15))
+        .unix_timestamp();
+
+    let claims = Claims {
+        sub: token_data.user_id.to_string(),
+        exp,
+    };
+
+    let access_token = encode(
+        &Header::default(),
+        &claims,
+        &EncodingKey::from_secret(jwt_secret.as_bytes()),
+    )
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+
+    Ok(RefreshResponse { access_token })
 }
