@@ -316,4 +316,42 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::Unauthorized(_)));
     }
 
+    // Me tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_me_success(pool: PgPool) {
+        signup(&pool, SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let login_response = login(&pool, "jwt_secret_test", LoginRequest {
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let token_data = jsonwebtoken::decode::<Claims>(
+            &login_response.access_token,
+            &jsonwebtoken::DecodingKey::from_secret("jwt_secret_test".as_bytes()),
+            &jsonwebtoken::Validation::default(),
+        ).unwrap();
+
+        let user_id = uuid::Uuid::parse_str(&token_data.claims.sub).unwrap();
+        let result = me(&pool, user_id).await;
+
+        assert!(result.is_ok());
+        let user = result.unwrap();
+        assert_eq!(user.username, "alissa");
+        assert_eq!(user.email, "alissa@gmail.com");
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_me_user_not_found(pool: PgPool) {
+        let fake_id = uuid::Uuid::new_v4();
+        let result = me(&pool, fake_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
 }
