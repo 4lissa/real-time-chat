@@ -16,6 +16,8 @@ pub struct Claims {
     pub exp: i64,
 }
 
+// User signup
+
 pub async fn signup(pool: &PgPool, req: SignupRequest) -> Result<AuthResponse, AppError> {
     req.validate()
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
@@ -34,6 +36,8 @@ pub async fn signup(pool: &PgPool, req: SignupRequest) -> Result<AuthResponse, A
         message: "Account created successfully".to_string(),
     })
 }
+
+// User login
 
 pub async fn login(
     pool:       &PgPool,
@@ -79,6 +83,8 @@ pub async fn login(
     })
 }
 
+// User logout
+
 pub async fn logout(pool: &PgPool, refresh_token: &str) -> Result<AuthResponse, AppError> {
     refresh_token_repo::delete(pool, refresh_token).await?;
 
@@ -86,6 +92,8 @@ pub async fn logout(pool: &PgPool, refresh_token: &str) -> Result<AuthResponse, 
         message: "Logged out successfully".to_string(),
     })
 }
+
+// Refresh token
 
 pub async fn refresh(
     pool:          &PgPool,
@@ -119,6 +127,8 @@ pub async fn refresh(
     Ok(RefreshResponse { access_token })
 }
 
+// Current user
+
 pub async fn me(pool: &PgPool, user_id: Uuid) -> Result<UserResponse, AppError> {
     let user = user_repo::find_by_id(pool, user_id)
         .await?
@@ -130,4 +140,74 @@ pub async fn me(pool: &PgPool, user_id: Uuid) -> Result<UserResponse, AppError> 
         email:      user.email,
         created_at: user.created_at,
     })
+}
+
+// Tests unitaires
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::PgPool;
+
+    // Signup tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_signup_success(pool: PgPool) {
+        let req = SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        };
+
+        let result = signup(&pool, req).await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().message, "Account created successfully");
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_signup_email_already_taken(pool: PgPool) {
+        let req1 = SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        };
+        let req2 = SignupRequest {
+            username: "alissa2".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        };
+
+        signup(&pool, req1).await.unwrap();
+        let result = signup(&pool, req2).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Conflict(_)));
+    }    
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_signup_invalid_email(pool: PgPool) {
+        let req = SignupRequest {
+            username: "alissa".to_string(),
+            email:    "pasunmail".to_string(),
+            password: "secret123".to_string(),
+        };
+
+        let result = signup(&pool, req).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::ValidationError(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_signup_password_too_short(pool: PgPool) {
+        let req = SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "123".to_string(),
+        };
+
+        let result = signup(&pool, req).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::ValidationError(_)));
+    }
+
 }
