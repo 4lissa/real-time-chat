@@ -263,4 +263,30 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
 
+    // Logout tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_logout_success(pool: PgPool) {
+        signup(&pool, SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let login_response = login(&pool, "jwt_secret_test", LoginRequest {
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let result = logout(&pool, &login_response.refresh_token).await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().message, "Logged out successfully");
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_logout_invalid_token(pool: PgPool) {
+        let result = logout(&pool, "nimportequoi").await;
+        assert!(result.is_ok());
+    }
+
 }
