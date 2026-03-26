@@ -289,4 +289,31 @@ mod tests {
         assert!(result.is_ok());
     }
 
+    // Refresh tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_refresh_success(pool: PgPool) {
+        signup(&pool, SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let login_response = login(&pool, "jwt_secret_test", LoginRequest {
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let result = refresh(&pool, "jwt_secret_test", &login_response.refresh_token).await;
+        assert!(result.is_ok());
+        assert!(!result.unwrap().access_token.is_empty());
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_refresh_invalid_token(pool: PgPool) {
+        let result = refresh(&pool, "jwt_secret_test", "nimportequoi").await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Unauthorized(_)));
+    }
+
 }
