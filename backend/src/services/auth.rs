@@ -210,4 +210,57 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::ValidationError(_)));
     }
 
+    // Login tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_login_success(pool: PgPool) {
+        signup(&pool, SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let req = LoginRequest {
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        };
+
+        let result = login(&pool, "jwt_secret_test", req).await;
+        assert!(result.is_ok());
+
+        let response = result.unwrap();
+        assert!(!response.access_token.is_empty());
+        assert!(!response.refresh_token.is_empty());
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_login_wrong_password(pool: PgPool) {
+        signup(&pool, SignupRequest {
+            username: "alissa".to_string(),
+            email:    "alissa@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        }).await.unwrap();
+
+        let req = LoginRequest {
+            email:    "alissa@gmail.com".to_string(),
+            password: "mauvaispwd".to_string(),
+        };
+
+        let result = login(&pool, "jwt_secret_test", req).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Unauthorized(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_login_user_not_found(pool: PgPool) {
+        let req = LoginRequest {
+            email:    "inconnu@gmail.com".to_string(),
+            password: "secret123".to_string(),
+        };
+
+        let result = login(&pool, "jwt_secret_test", req).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
 }
