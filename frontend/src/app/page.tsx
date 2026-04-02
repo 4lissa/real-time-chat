@@ -26,9 +26,9 @@ export default function Home() {
 
       </nav>
 
-      <main className="flex-1 flex items-center px-16 gap-12 max-w-6xl mx-auto w-full">
-
-        <div className="flex-1 flex flex-col gap-6">
+      <main className="flex-1 flex flex-col md:flex-row items-center px-8 md:px-16 py-12 md:py-0 gap-8 md:gap-12 max-w-6xl mx-auto w-full">
+        
+        <div className="flex-1 flex flex-col gap-6 order-last md:order-first">
           <div className="flex items-baseline gap-2">
             <span className="text-6xl font-bold text-[#7C65F0]">instanT</span>
             <span className="text-6xl font-medium text-gray-400">chat</span>
@@ -46,7 +46,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center order-first md:order-last">
           <Image
             src="/preview_placeholder.png"
             alt="Aperçu de l'application"
