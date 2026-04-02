@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RTC",
-  description: "Real Time Chat",
+  title: "instanT chat",
+  description: "instanT chat",
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fr">
-      <body className="bg-gray-900 text-white">
+      <body className="bg-slate-100 text-gray-800">
         {children}
       </body>
     </html>
