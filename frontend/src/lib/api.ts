@@ -1,0 +1,58 @@
+import { setTokens, getAccessToken, getRefreshToken, clearTokens } from "./auth";
+import { RefreshResponse } from "@/types/auth";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+let isRefreshing = false;
+
+export const apiFetch = async <T>(
+    endpoint: string,
+    options: RequestInit = {}
+): Promise<T> => {
+    const accessToken = getAccessToken();
+
+    const response = await fetch(`${API_URL}${endpoint}`, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+            ...options.headers,
+        },
+    });
+
+    if (response.status === 401 && !isRefreshing) {
+        isRefreshing = true;
+
+        const refreshToken = getRefreshToken();
+        if (!refreshToken) {
+            clearTokens();
+            isRefreshing = false;
+            throw new Error("No refresh token");
+        }
+
+        const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+
+        if (!refreshResponse.ok) {
+            clearTokens();
+            isRefreshing = false;
+            throw new Error("Session expired");
+        }
+
+        const data: RefreshResponse = await refreshResponse.json();
+        setTokens(data.access_token, refreshToken);
+        isRefreshing = false;
+
+        return apiFetch<T>(endpoint, options);
+    }
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || "An error occurred");
+    }
+
+    return response.json();
+};
