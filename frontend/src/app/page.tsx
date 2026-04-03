@@ -1,30 +1,12 @@
-import { Button } from "@/components/ui/Button";
 import Image from "next/image";
+import { Navbar } from "@/components/layout/Navbar";
+import { Button } from "@/components/ui/Button";
 
 export default function Home() {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff]">
 
-      <nav className="flex items-center justify-between px-8 py-4 bg-white/40 backdrop-blur-md border-b border-white/50">
-
-        <div className="flex items-center gap-3">
-          <Image src="/logo_placeholder.png" alt="instanT chat" width={32} height={32} className="rounded-lg" />
-          <div className="flex items-baseline gap-1">
-            <span className="font-bold text-xl text-[#7C65F0]">instanT</span>
-            <span className="font-medium text-xl text-gray-400">chat</span>
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <Button href="/login" variant="outline" className="text-sm px-4 py-2">
-            Se connecter
-          </Button>
-          <Button href="/signup" variant="primary" className="text-sm px-4 py-2">
-            S'inscrire
-          </Button>
-        </div>
-
-      </nav>
+      <Navbar variant="home" />
 
       <main className="flex-1 flex flex-col md:flex-row items-center px-8 md:px-16 py-12 md:py-0 gap-8 md:gap-12 max-w-6xl mx-auto w-full">
         
