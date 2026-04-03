@@ -1,6 +1,7 @@
 use axum::{middleware, routing::{get, post}, Router};
+use axum::http::Method;
 use std::sync::Arc;
-
+use tower_http::cors::{CorsLayer, Any};
 use crate::AppState;
 use crate::handlers::auth::{signup, login, logout, refresh, me};
 use crate::middleware::auth::require_auth;
@@ -10,6 +11,10 @@ async fn health() -> &'static str {
 }
 
 pub fn create_router(state: Arc<AppState>) -> Router {
+    let cors = CorsLayer::new()
+        .allow_origin("http://localhost:3000".parse::<axum::http::HeaderValue>().unwrap())
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+        .allow_headers(Any);
 
     let public_routes = Router::new()
         .route("/health", get(health))
@@ -28,5 +33,6 @@ pub fn create_router(state: Arc<AppState>) -> Router {
     Router::new()
         .merge(public_routes)
         .merge(protected_routes)
+        .layer(cors)
         .with_state(state)
 }
