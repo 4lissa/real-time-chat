@@ -8,6 +8,14 @@ use validator::Validate;
 pub struct CreateServerRequest {
     #[validate(length(min = 1, max = 100))]
     pub name: String,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct UpdateServerRequest {
+    #[validate(length(min = 1, max = 100))]
+    pub name: String,
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -22,6 +30,7 @@ pub struct ServerResponse {
 pub struct ServerDetailResponse {
     pub id: Uuid,
     pub name: String,
+    pub description: Option<String>,
     pub member_count: i64,
     #[serde(with = "rfc3339")]
     pub created_at: OffsetDateTime,

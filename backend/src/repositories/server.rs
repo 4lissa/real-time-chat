@@ -2,18 +2,23 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::errors::AppError;
-use crate::models::server::{Server, ServerRole, ServerMember};
+use crate::models::server::{ServerRole, Server, ServerMember};
 
-pub async fn create(pool: &PgPool, name: &str) -> Result<Server, AppError> {
+pub async fn create(
+    pool: &PgPool,
+    name: &str,
+    description: Option<&str>,
+) -> Result<Server, AppError> {
     sqlx::query_as!(
         Server,
         r#"
-        INSERT INTO servers (id, name)
-        VALUES ($1, $2)
-        RETURNING id, name, created_at
+        INSERT INTO servers (id, name, description)
+        VALUES ($1, $2, $3)
+        RETURNING id, name, description, created_at
         "#,
         Uuid::new_v4(),
         name,
+        description,
     )
     .fetch_one(pool)
     .await
@@ -46,7 +51,7 @@ pub async fn find_by_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Server>, A
     sqlx::query_as!(
         Server,
         r#"
-        SELECT s.id, s.name, s.created_at
+        SELECT s.id, s.name, s.description, s.created_at
         FROM servers s
         INNER JOIN server_members sm ON sm.server_id = s.id
         WHERE sm.user_id = $1
@@ -63,7 +68,7 @@ pub async fn find_by_id(pool: &PgPool, server_id: Uuid) -> Result<Option<Server>
     sqlx::query_as!(
         Server,
         r#"
-        SELECT id, name, created_at
+        SELECT id, name, description, created_at
         FROM servers
         WHERE id = $1
         "#,
@@ -108,4 +113,27 @@ pub async fn count_members(pool: &PgPool, server_id: Uuid) -> Result<i64, AppErr
     .map_err(|e| AppError::InternalError(e.to_string()))?;
 
     Ok(row.count.unwrap_or(0))
+}
+
+pub async fn update(
+    pool: &PgPool,
+    server_id: Uuid,
+    name: &str,
+    description: Option<&str>,
+) -> Result<Server, AppError> {
+    sqlx::query_as!(
+        Server,
+        r#"
+        UPDATE servers
+        SET name = $1, description = $2
+        WHERE id = $3
+        RETURNING id, name, description, created_at
+        "#,
+        name,
+        description,
+        server_id,
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
 }

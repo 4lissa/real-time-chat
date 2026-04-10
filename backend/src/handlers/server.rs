@@ -4,7 +4,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::AppState;
-use crate::dto::server::{CreateServerRequest, ServerResponse, ServerDetailResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::services::server as server_service;
@@ -33,5 +33,16 @@ pub async fn get_server(
     Path(server_id): Path<Uuid>,
 ) -> Result<Json<ServerDetailResponse>, AppError> {
     let response = server_service::get_server(&state.pool, server_id, auth_user.user_id).await?;
+    Ok(Json(response))
+}
+
+pub async fn update_server(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+    Json(dto): Json<UpdateServerRequest>,
+) -> Result<Json<ServerResponse>, AppError> {
+    dto.validate().map_err(|e| AppError::ValidationError(e.to_string()))?;
+    let response = server_service::update_server(&state.pool, server_id, dto, auth_user.user_id).await?;
     Ok(Json(response))
 }

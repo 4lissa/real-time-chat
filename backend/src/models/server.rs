@@ -13,6 +13,7 @@ pub enum ServerRole {
 pub struct Server {
     pub id: Uuid,
     pub name: String,
+    pub description: Option<String>,
     pub created_at: OffsetDateTime,
 }
 
