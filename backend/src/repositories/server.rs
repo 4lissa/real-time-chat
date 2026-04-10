@@ -137,3 +137,17 @@ pub async fn update(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn delete(pool: &PgPool, server_id: Uuid) -> Result<(), AppError> {
+    sqlx::query!(
+        r#"
+        DELETE FROM servers
+        WHERE id = $1
+        "#,
+        server_id,
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+    Ok(())
+}

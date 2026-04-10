@@ -46,3 +46,12 @@ pub async fn update_server(
     let response = server_service::update_server(&state.pool, server_id, dto, auth_user.user_id).await?;
     Ok(Json(response))
 }
+
+pub async fn delete_server(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+) -> Result<StatusCode, AppError> {
+    server_service::delete_server(&state.pool, server_id, auth_user.user_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

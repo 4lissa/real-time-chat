@@ -88,3 +88,23 @@ pub async fn update_server(
         created_at: updated.created_at,
     })
 }
+
+pub async fn delete_server(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<(), AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_delete_server(&member.role) {
+        return Err(AppError::Forbidden("Only the owner can delete the server".to_string()));
+    }
+
+    server_repo::delete(pool, server_id).await
+}
