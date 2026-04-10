@@ -171,3 +171,23 @@ pub async fn join_server(
         joined_at: member.joined_at,
     })
 }
+
+pub async fn leave_server(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<(), AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if member.role == ServerRole::Owner {
+        return Err(AppError::Forbidden("An owner cannot leave their own server".to_string()));
+    }
+
+    server_repo::remove_member(pool, server_id, user_id).await
+}

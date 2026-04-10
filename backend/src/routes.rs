@@ -1,10 +1,10 @@
-use axum::{middleware, routing::{get, post}, Router};
+use axum::{middleware, routing::{get, post, delete}, Router};
 use axum::http::Method;
 use std::sync::Arc;
 use tower_http::cors::{CorsLayer, Any};
 use crate::AppState;
 use crate::handlers::auth::{signup, login, logout, refresh, me};
-use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server};
+use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server, leave_server};
 use crate::middleware::auth::require_auth;
 
 async fn health() -> &'static str {
@@ -30,6 +30,7 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/servers/:server_id", get(get_server).put(update_server).delete(delete_server))
         .route("/servers/:server_id/invitations", post(create_invitation))
         .route("/servers/:server_id/join", post(join_server))
+        .route("/servers/:server_id/leave", delete(leave_server))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             require_auth,

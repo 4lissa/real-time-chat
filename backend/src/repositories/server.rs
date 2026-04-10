@@ -197,3 +197,22 @@ pub async fn find_invitation_by_code(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn remove_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<(), AppError> {
+    sqlx::query!(
+        r#"
+        DELETE FROM server_members
+        WHERE server_id = $1 AND user_id = $2
+        "#,
+        server_id,
+        user_id,
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+    Ok(())
+}

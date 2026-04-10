@@ -74,3 +74,12 @@ pub async fn join_server(
     let response = server_service::join_server(&state.pool, server_id, auth_user.user_id, &payload.code).await?;
     Ok((StatusCode::OK, Json(response)))
 }
+
+pub async fn leave_server(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+) -> Result<StatusCode, AppError> {
+    server_service::leave_server(&state.pool, server_id, auth_user.user_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
