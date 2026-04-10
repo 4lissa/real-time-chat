@@ -179,3 +179,21 @@ pub async fn create_invitation(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn find_invitation_by_code(
+    pool: &PgPool,
+    code: &str,
+) -> Result<Option<Invitation>, AppError> {
+    sqlx::query_as!(
+        Invitation,
+        r#"
+        SELECT id, server_id, code, created_by, expires_at, created_at
+        FROM invitations
+        WHERE code = $1
+        "#,
+        code
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}

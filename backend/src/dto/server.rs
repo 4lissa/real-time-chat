@@ -18,6 +18,11 @@ pub struct UpdateServerRequest {
     pub description: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct JoinServerRequest {
+    pub code: String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ServerResponse {
     pub id: Uuid,
@@ -42,4 +47,13 @@ pub struct InvitationResponse {
     pub server_id: Uuid,
     #[serde(with = "rfc3339")]
     pub expires_at: OffsetDateTime,
+}
+
+#[derive(Debug, Serialize)]
+pub struct MemberResponse {
+    pub server_id: Uuid,
+    pub user_id: Uuid,
+    pub role: String,
+    #[serde(with = "rfc3339")]
+    pub joined_at: OffsetDateTime,
 }

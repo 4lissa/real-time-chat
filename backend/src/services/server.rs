@@ -1,7 +1,8 @@
 use sqlx::PgPool;
 use uuid::Uuid;
+use time::OffsetDateTime;
 
-use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse};
 use crate::errors::AppError;
 use crate::models::server::ServerRole;
 use crate::repositories::server as server_repo;
@@ -128,5 +129,45 @@ pub async fn create_invitation(
         code: invitation.code,
         server_id: invitation.server_id,
         expires_at: invitation.expires_at,
+    })
+}
+
+pub async fn join_server(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+    code: &str,
+) -> Result<MemberResponse, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let invitation = server_repo::find_invitation_by_code(pool, code)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Invitation not found".to_string()))?;
+
+    if invitation.server_id != server_id {
+        return Err(AppError::BadRequest("Invitation does not belong to this server".to_string()));
+    }
+
+    if invitation.expires_at < OffsetDateTime::now_utc() {
+        return Err(AppError::BadRequest("Invitation has expired".to_string()));
+    }
+
+    if server_repo::get_member(pool, server_id, user_id).await?.is_some() {
+        return Err(AppError::Conflict("Already a member of this server".to_string()));
+    }
+
+    server_repo::add_member(pool, server_id, user_id, &ServerRole::Member).await?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::InternalError("Failed to retrieve member after insert".to_string()))?;
+
+    Ok(MemberResponse {
+        server_id: member.server_id,
+        user_id: member.user_id,
+        role: format!("{:?}", member.role).to_lowercase(),
+        joined_at: member.joined_at,
     })
 }
