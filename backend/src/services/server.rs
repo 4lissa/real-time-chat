@@ -1,7 +1,7 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::dto::server::{CreateServerRequest, ServerResponse};
+use crate::dto::server::{CreateServerRequest, ServerResponse, ServerDetailResponse};
 use crate::errors::AppError;
 use crate::models::server::ServerRole;
 use crate::repositories::server as server_repo;
@@ -22,7 +22,7 @@ pub async fn create_server(
     })
 }
 
-pub async fn list_user_servers(
+pub async fn list_servers(
     pool: &PgPool,
     user_id: Uuid,
 ) -> Result<Vec<ServerResponse>, AppError> {
@@ -36,4 +36,27 @@ pub async fn list_user_servers(
             created_at: s.created_at,
         })
         .collect())
+}
+
+pub async fn get_server(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<ServerDetailResponse, AppError> {
+    let server = server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    let member_count = server_repo::count_members(pool, server_id).await?;
+
+    Ok(ServerDetailResponse {
+        id: server.id,
+        name: server.name,
+        member_count,
+        created_at: server.created_at,
+    })
 }

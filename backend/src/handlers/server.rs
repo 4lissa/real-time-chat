@@ -1,9 +1,10 @@
-use axum::{extract::{Extension, State}, http::StatusCode, Json};
+use axum::{extract::{Extension, State, Path}, http::StatusCode, Json};
 use std::sync::Arc;
+use uuid::Uuid;
 use validator::Validate;
 
 use crate::AppState;
-use crate::dto::server::{CreateServerRequest, ServerResponse};
+use crate::dto::server::{CreateServerRequest, ServerResponse, ServerDetailResponse};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::services::server as server_service;
@@ -22,6 +23,15 @@ pub async fn list_servers(
     State(state): State<Arc<AppState>>,
     Extension(auth_user): Extension<AuthUser>,
 ) -> Result<Json<Vec<ServerResponse>>, AppError> {
-    let servers = server_service::list_user_servers(&state.pool, auth_user.user_id).await?;
+    let servers = server_service::list_servers(&state.pool, auth_user.user_id).await?;
     Ok(Json(servers))
+}
+
+pub async fn get_server(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+) -> Result<Json<ServerDetailResponse>, AppError> {
+    let response = server_service::get_server(&state.pool, server_id, auth_user.user_id).await?;
+    Ok(Json(response))
 }

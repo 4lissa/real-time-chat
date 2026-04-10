@@ -2,7 +2,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::errors::AppError;
-use crate::models::server::{Server, ServerRole};
+use crate::models::server::{Server, ServerRole, ServerMember};
 
 pub async fn create(pool: &PgPool, name: &str) -> Result<Server, AppError> {
     sqlx::query_as!(
@@ -57,4 +57,55 @@ pub async fn find_by_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Server>, A
     .fetch_all(pool)
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
+}
+
+pub async fn find_by_id(pool: &PgPool, server_id: Uuid) -> Result<Option<Server>, AppError> {
+    sqlx::query_as!(
+        Server,
+        r#"
+        SELECT id, name, created_at
+        FROM servers
+        WHERE id = $1
+        "#,
+        server_id
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}
+
+pub async fn get_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<Option<ServerMember>, AppError> {
+    sqlx::query_as!(
+        ServerMember,
+        r#"
+        SELECT server_id, user_id, role as "role: ServerRole", joined_at
+        FROM server_members
+        WHERE server_id = $1 AND user_id = $2
+        "#,
+        server_id,
+        user_id
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}
+
+pub async fn count_members(pool: &PgPool, server_id: Uuid) -> Result<i64, AppError> {
+    let row = sqlx::query!(
+        r#"
+        SELECT COUNT(*) as count
+        FROM server_members
+        WHERE server_id = $1
+        "#,
+        server_id
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+
+    Ok(row.count.unwrap_or(0))
 }

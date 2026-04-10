@@ -17,3 +17,12 @@ pub struct ServerResponse {
     #[serde(with = "rfc3339")]
     pub created_at: OffsetDateTime,
 }
+
+#[derive(Debug, Serialize)]
+pub struct ServerDetailResponse {
+    pub id: Uuid,
+    pub name: String,
+    pub member_count: i64,
+    #[serde(with = "rfc3339")]
+    pub created_at: OffsetDateTime,
+}

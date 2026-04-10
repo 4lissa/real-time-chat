@@ -15,3 +15,11 @@ pub struct Server {
     pub name: String,
     pub created_at: OffsetDateTime,
 }
+
+#[derive(Debug, sqlx::FromRow)]
+pub struct ServerMember {
+    pub server_id: Uuid,
+    pub user_id: Uuid,
+    pub role: ServerRole,
+    pub joined_at: OffsetDateTime,
+}
