@@ -1,8 +1,9 @@
 use sqlx::PgPool;
 use uuid::Uuid;
+use time::OffsetDateTime;
 
 use crate::errors::AppError;
-use crate::models::server::{ServerRole, Server, ServerMember};
+use crate::models::server::{ServerRole, Server, ServerMember, Invitation};
 
 pub async fn create(
     pool: &PgPool,
@@ -150,4 +151,31 @@ pub async fn delete(pool: &PgPool, server_id: Uuid) -> Result<(), AppError> {
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))?;
     Ok(())
+}
+
+pub async fn create_invitation(
+    pool: &PgPool,
+    server_id: Uuid,
+    created_by: Uuid,
+) -> Result<Invitation, AppError> {
+    let expires_at = OffsetDateTime::now_utc() + time::Duration::days(7);
+    let raw = Uuid::new_v4().to_string().replace("-", "");
+    let code = raw[..8].to_uppercase();
+
+    sqlx::query_as!(
+        Invitation,
+        r#"
+        INSERT INTO invitations (id, server_id, code, created_by, expires_at)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, server_id, code, created_by, expires_at, created_at
+        "#,
+        Uuid::new_v4(),
+        server_id,
+        code,
+        created_by,
+        expires_at,
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
 }

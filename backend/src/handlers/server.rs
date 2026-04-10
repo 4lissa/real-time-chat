@@ -4,7 +4,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::AppState;
-use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::services::server as server_service;
@@ -54,4 +54,13 @@ pub async fn delete_server(
 ) -> Result<StatusCode, AppError> {
     server_service::delete_server(&state.pool, server_id, auth_user.user_id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn create_invitation(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+) -> Result<(StatusCode, Json<InvitationResponse>), AppError> {
+    let response = server_service::create_invitation(&state.pool, server_id, auth_user.user_id).await?;
+    Ok((StatusCode::CREATED, Json(response)))
 }

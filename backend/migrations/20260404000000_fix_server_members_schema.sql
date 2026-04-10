@@ -12,6 +12,6 @@ CREATE UNIQUE INDEX one_owner_per_server
 ON server_members (server_id)
 WHERE role = 'owner';
 
-ALTER TABLE invitations ADD COLUMN expires_at TIMESTAMPTZ;
+ALTER TABLE invitations ADD COLUMN expires_at TIMESTAMPTZ NOT NULL;
 
 ALTER TABLE servers DROP COLUMN owner_id;

@@ -24,3 +24,13 @@ pub struct ServerMember {
     pub role: ServerRole,
     pub joined_at: OffsetDateTime,
 }
+
+#[derive(Debug, sqlx::FromRow)]
+pub struct Invitation {
+    pub id: Uuid,
+    pub server_id: Uuid,
+    pub code: String,
+    pub created_by: Uuid,
+    pub created_at: OffsetDateTime,
+    pub expires_at: OffsetDateTime,
+}

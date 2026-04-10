@@ -35,3 +35,11 @@ pub struct ServerDetailResponse {
     #[serde(with = "rfc3339")]
     pub created_at: OffsetDateTime,
 }
+
+#[derive(Debug, Serialize)]
+pub struct InvitationResponse {
+    pub code: String,
+    pub server_id: Uuid,
+    #[serde(with = "rfc3339")]
+    pub expires_at: OffsetDateTime,
+}

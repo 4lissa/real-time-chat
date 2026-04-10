@@ -1,7 +1,7 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse};
 use crate::errors::AppError;
 use crate::models::server::ServerRole;
 use crate::repositories::server as server_repo;
@@ -107,4 +107,26 @@ pub async fn delete_server(
     }
 
     server_repo::delete(pool, server_id).await
+}
+
+pub async fn create_invitation(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<InvitationResponse, AppError> {
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_create_invitation(&member.role) {
+        return Err(AppError::Forbidden("Only admins and owners can create invitations".to_string()));
+    }
+
+    let invitation = server_repo::create_invitation(pool, server_id, user_id).await?;
+
+    Ok(InvitationResponse {
+        code: invitation.code,
+        server_id: invitation.server_id,
+        expires_at: invitation.expires_at,
+    })
 }
