@@ -17,3 +17,11 @@ pub async fn create_server(
     let response = server_service::create_server(&state.pool, dto, auth_user.user_id).await?;
     Ok((StatusCode::CREATED, Json(response)))
 }
+
+pub async fn list_servers(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+) -> Result<Json<Vec<ServerResponse>>, AppError> {
+    let servers = server_service::list_user_servers(&state.pool, auth_user.user_id).await?;
+    Ok(Json(servers))
+}

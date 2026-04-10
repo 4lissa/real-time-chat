@@ -21,3 +21,19 @@ pub async fn create_server(
         created_at: server.created_at,
     })
 }
+
+pub async fn list_user_servers(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Vec<ServerResponse>, AppError> {
+    let servers = server_repo::find_by_user(pool, user_id).await?;
+
+    Ok(servers
+        .into_iter()
+        .map(|s| ServerResponse {
+            id: s.id,
+            name: s.name,
+            created_at: s.created_at,
+        })
+        .collect())
+}

@@ -41,3 +41,20 @@ pub async fn add_member(
     .map_err(|e| AppError::InternalError(e.to_string()))?;
     Ok(())
 }
+
+pub async fn find_by_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Server>, AppError> {
+    sqlx::query_as!(
+        Server,
+        r#"
+        SELECT s.id, s.name, s.created_at
+        FROM servers s
+        INNER JOIN server_members sm ON sm.server_id = s.id
+        WHERE sm.user_id = $1
+        ORDER BY s.created_at ASC
+        "#,
+        user_id
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}
