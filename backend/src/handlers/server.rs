@@ -83,3 +83,12 @@ pub async fn leave_server(
     server_service::leave_server(&state.pool, server_id, auth_user.user_id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
+
+pub async fn list_members(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+) -> Result<Json<Vec<MemberResponse>>, AppError> {
+    let members = server_service::list_members(&state.pool, server_id, auth_user.user_id).await?;
+    Ok(Json(members))
+}

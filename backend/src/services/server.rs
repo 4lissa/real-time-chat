@@ -191,3 +191,33 @@ pub async fn leave_server(
 
     server_repo::remove_member(pool, server_id, user_id).await
 }
+
+pub async fn list_members(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<Vec<MemberResponse>, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_view_members(&member.role) {
+        return Err(AppError::Forbidden("You do not have permission to view members".to_string()));
+    }
+
+    let members = server_repo::find_members(pool, server_id).await?;
+
+    Ok(members
+        .into_iter()
+        .map(|m| MemberResponse {
+            server_id: m.server_id,
+            user_id: m.user_id,
+            role: format!("{:?}", m.role).to_lowercase(),
+            joined_at: m.joined_at,
+        })
+        .collect())
+}

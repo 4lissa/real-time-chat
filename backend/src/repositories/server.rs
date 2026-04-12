@@ -216,3 +216,22 @@ pub async fn remove_member(
     .map_err(|e| AppError::InternalError(e.to_string()))?;
     Ok(())
 }
+
+pub async fn find_members(
+    pool: &PgPool,
+    server_id: Uuid,
+) -> Result<Vec<ServerMember>, AppError> {
+    sqlx::query_as!(
+        ServerMember,
+        r#"
+        SELECT server_id, user_id, role as "role: ServerRole", joined_at
+        FROM server_members
+        WHERE server_id = $1
+        ORDER BY joined_at ASC
+        "#,
+        server_id
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}
