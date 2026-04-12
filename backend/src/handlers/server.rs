@@ -102,3 +102,12 @@ pub async fn update_member(
     let response = server_service::update_member(&state.pool, server_id, auth_user.user_id, target_user_id, &payload.role).await?;
     Ok(Json(response))
 }
+
+pub async fn transfer_ownership(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path((server_id, target_user_id)): Path<(Uuid, Uuid)>,
+) -> Result<Json<MemberResponse>, AppError> {
+    let response = server_service::transfer_ownership(&state.pool, server_id, auth_user.user_id, target_user_id).await?;
+    Ok(Json(response))
+}

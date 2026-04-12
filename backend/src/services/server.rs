@@ -268,3 +268,44 @@ pub async fn update_member(
         joined_at: updated.joined_at,
     })
 }
+
+pub async fn transfer_ownership(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+    target_user_id: Uuid,
+) -> Result<MemberResponse, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_transfer_ownership(&member.role) {
+        return Err(AppError::Forbidden("Only the owner can transfer ownership".to_string()));
+    }
+
+    if user_id == target_user_id {
+        return Err(AppError::BadRequest("Cannot transfer ownership to yourself".to_string()));
+    }
+
+    server_repo::get_member(pool, server_id, target_user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Target member not found".to_string()))?;
+
+    server_repo::update_member(pool, server_id, user_id, &ServerRole::Admin).await?;
+    server_repo::update_member(pool, server_id, target_user_id, &ServerRole::Owner).await?;
+
+    let new_owner = server_repo::get_member(pool, server_id, target_user_id)
+        .await?
+        .ok_or_else(|| AppError::InternalError("Failed to retrieve new owner after transfer".to_string()))?;
+
+    Ok(MemberResponse {
+        server_id: new_owner.server_id,
+        user_id: new_owner.user_id,
+        role: format!("{:?}", new_owner.role).to_lowercase(),
+        joined_at: new_owner.joined_at,
+    })
+}

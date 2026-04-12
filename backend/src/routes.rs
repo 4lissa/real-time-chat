@@ -4,7 +4,7 @@ use std::sync::Arc;
 use tower_http::cors::{CorsLayer, Any};
 use crate::AppState;
 use crate::handlers::auth::{signup, login, logout, refresh, me};
-use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server, leave_server, list_members, update_member};
+use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server, leave_server, list_members, update_member, transfer_ownership};
 use crate::middleware::auth::require_auth;
 
 async fn health() -> &'static str {
@@ -33,6 +33,7 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/servers/:server_id/leave", delete(leave_server))
         .route("/servers/:server_id/members", get(list_members))
         .route("/servers/:server_id/members/:user_id", put(update_member))
+        .route("/servers/:server_id/transfer/:user_id", post(transfer_ownership))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             require_auth,
