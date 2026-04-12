@@ -221,3 +221,50 @@ pub async fn list_members(
         })
         .collect())
 }
+
+pub async fn update_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+    target_user_id: Uuid,
+    role: &str,
+) -> Result<MemberResponse, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_manage_roles(&member.role) {
+        return Err(AppError::Forbidden("Only the owner can manage roles".to_string()));
+    }
+
+    let target = server_repo::get_member(pool, server_id, target_user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Target member not found".to_string()))?;
+
+    if target.role == ServerRole::Owner {
+        return Err(AppError::Forbidden("Cannot change the role of the owner".to_string()));
+    }
+
+    let new_role = match role {
+        "admin" => ServerRole::Admin,
+        "member" => ServerRole::Member,
+        _ => return Err(AppError::BadRequest("Invalid role, must be 'admin' or 'member'".to_string())),
+    };
+
+    server_repo::update_member(pool, server_id, target_user_id, &new_role).await?;
+
+    let updated = server_repo::get_member(pool, server_id, target_user_id)
+        .await?
+        .ok_or_else(|| AppError::InternalError("Failed to retrieve member after update".to_string()))?;
+
+    Ok(MemberResponse {
+        server_id: updated.server_id,
+        user_id: updated.user_id,
+        role: format!("{:?}", updated.role).to_lowercase(),
+        joined_at: updated.joined_at,
+    })
+}

@@ -23,6 +23,11 @@ pub struct JoinServerRequest {
     pub code: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct UpdateMemberRequest {
+    pub role: String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ServerResponse {
     pub id: Uuid,

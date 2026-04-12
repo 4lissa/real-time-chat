@@ -235,3 +235,25 @@ pub async fn find_members(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn update_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+    role: &ServerRole,
+) -> Result<(), AppError> {
+    sqlx::query!(
+        r#"
+        UPDATE server_members
+        SET role = $1
+        WHERE server_id = $2 AND user_id = $3
+        "#,
+        role as &ServerRole,
+        server_id,
+        user_id,
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+    Ok(())
+}
