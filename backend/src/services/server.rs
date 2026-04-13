@@ -376,4 +376,34 @@ mod tests {
         assert_eq!(result.unwrap().name, "Test Server");
     }
 
+    // List servers tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_list_servers_success(pool: PgPool) {
+    let owner_id = create_user(&pool, "owner@test.com").await;
+
+    create_server(&pool, CreateServerRequest {
+        name: "Server 1".to_string(),
+        description: None,
+    }, owner_id).await.unwrap();
+
+    create_server(&pool, CreateServerRequest {
+        name: "Server 2".to_string(),
+        description: None,
+    }, owner_id).await.unwrap();
+
+    let result = list_servers(&pool, owner_id).await;
+    assert!(result.is_ok());
+    assert_eq!(result.unwrap().len(), 2);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_list_servers_empty(pool: PgPool) {
+    let owner_id = create_user(&pool, "owner@test.com").await;
+
+    let result = list_servers(&pool, owner_id).await;
+    assert!(result.is_ok());
+    assert_eq!(result.unwrap().len(), 0);
+    }
+
 }
