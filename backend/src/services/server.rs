@@ -745,4 +745,78 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
     }
 
+    // Update member tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_member_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let result = update_member(&pool, server.id, owner_id, member_id, "admin").await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().role, "admin");
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_member_invalid_role(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let result = update_member(&pool, server.id, owner_id, member_id, "moderator").await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::BadRequest(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_member_not_owner(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let result = update_member(&pool, server.id, member_id, owner_id, "member").await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_member_cannot_change_owner_role(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let result = update_member(&pool, server.id, owner_id, owner_id, "member").await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
 }    
