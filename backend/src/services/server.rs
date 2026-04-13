@@ -8,6 +8,8 @@ use crate::models::server::ServerRole;
 use crate::repositories::server as server_repo;
 use crate::permissions;
 
+// Create server
+
 pub async fn create_server(
     pool: &PgPool,
     dto: CreateServerRequest,
@@ -22,6 +24,8 @@ pub async fn create_server(
         created_at: server.created_at,
     })
 }
+
+// List servers of a user
 
 pub async fn list_servers(
     pool: &PgPool,
@@ -38,6 +42,8 @@ pub async fn list_servers(
         })
         .collect())
 }
+
+// Get server details
 
 pub async fn get_server(
     pool: &PgPool,
@@ -62,6 +68,8 @@ pub async fn get_server(
         created_at: server.created_at,
     })
 }
+
+// Update server
 
 pub async fn update_server(
     pool: &PgPool,
@@ -90,6 +98,8 @@ pub async fn update_server(
     })
 }
 
+// Delete server
+
 pub async fn delete_server(
     pool: &PgPool,
     server_id: Uuid,
@@ -109,6 +119,8 @@ pub async fn delete_server(
 
     server_repo::delete(pool, server_id).await
 }
+
+// Create invitation
 
 pub async fn create_invitation(
     pool: &PgPool,
@@ -131,6 +143,8 @@ pub async fn create_invitation(
         expires_at: invitation.expires_at,
     })
 }
+
+// Join server
 
 pub async fn join_server(
     pool: &PgPool,
@@ -172,6 +186,8 @@ pub async fn join_server(
     })
 }
 
+// Leave server
+
 pub async fn leave_server(
     pool: &PgPool,
     server_id: Uuid,
@@ -191,6 +207,8 @@ pub async fn leave_server(
 
     server_repo::remove_member(pool, server_id, user_id).await
 }
+
+// List members of a server
 
 pub async fn list_members(
     pool: &PgPool,
@@ -221,6 +239,8 @@ pub async fn list_members(
         })
         .collect())
 }
+
+// Update member role
 
 pub async fn update_member(
     pool: &PgPool,
@@ -269,6 +289,8 @@ pub async fn update_member(
     })
 }
 
+// Transfer ownership
+
 pub async fn transfer_ownership(
     pool: &PgPool,
     server_id: Uuid,
@@ -308,4 +330,50 @@ pub async fn transfer_ownership(
         role: format!("{:?}", new_owner.role).to_lowercase(),
         joined_at: new_owner.joined_at,
     })
+}
+
+// Tests unitaires
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::PgPool;
+    use crate::dto::server::CreateServerRequest;
+
+    async fn create_user(pool: &PgPool, email: &str) -> Uuid {
+        let password_hash = bcrypt::hash("secret123", bcrypt::DEFAULT_COST).unwrap();
+        sqlx::query!(
+            "INSERT INTO users (id, username, email, password_hash) VALUES ($1, $2, $3, $4)",
+            Uuid::new_v4(),
+            email.split('@').next().unwrap(),
+            email,
+            password_hash,
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+
+        sqlx::query!("SELECT id FROM users WHERE email = $1", email)
+            .fetch_one(pool)
+            .await
+            .unwrap()
+            .id
+    }
+
+    // Create server tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_server_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+
+        let dto = CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: Some("Serveur de test".to_string()),
+        };
+
+        let result = create_server(&pool, dto, owner_id).await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().name, "Test Server");
+    }
+
 }
