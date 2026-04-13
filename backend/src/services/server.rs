@@ -554,4 +554,56 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
 
+    // Create invitation tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_invitation_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let result = create_invitation(&pool, server.id, owner_id).await;
+        assert!(result.is_ok());
+
+        let invitation = result.unwrap();
+        assert!(!invitation.code.is_empty());
+        assert_eq!(invitation.server_id, server.id);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_invitation_not_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let result = create_invitation(&pool, server.id, other_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_invitation_member_forbidden(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let result = create_invitation(&pool, server.id, member_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
 }
