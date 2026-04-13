@@ -380,30 +380,75 @@ mod tests {
 
     #[sqlx::test(migrations = "./migrations")]
     async fn test_list_servers_success(pool: PgPool) {
-    let owner_id = create_user(&pool, "owner@test.com").await;
+        let owner_id = create_user(&pool, "owner@test.com").await;
 
-    create_server(&pool, CreateServerRequest {
-        name: "Server 1".to_string(),
-        description: None,
-    }, owner_id).await.unwrap();
+        create_server(&pool, CreateServerRequest {
+            name: "Server 1".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
 
-    create_server(&pool, CreateServerRequest {
-        name: "Server 2".to_string(),
-        description: None,
-    }, owner_id).await.unwrap();
+        create_server(&pool, CreateServerRequest {
+            name: "Server 2".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
 
-    let result = list_servers(&pool, owner_id).await;
-    assert!(result.is_ok());
-    assert_eq!(result.unwrap().len(), 2);
+        let result = list_servers(&pool, owner_id).await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().len(), 2);
     }
 
     #[sqlx::test(migrations = "./migrations")]
     async fn test_list_servers_empty(pool: PgPool) {
-    let owner_id = create_user(&pool, "owner@test.com").await;
+        let owner_id = create_user(&pool, "owner@test.com").await;
 
-    let result = list_servers(&pool, owner_id).await;
-    assert!(result.is_ok());
-    assert_eq!(result.unwrap().len(), 0);
+        let result = list_servers(&pool, owner_id).await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().len(), 0);
+    }
+
+    // Server details tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_get_server_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: Some("Description".to_string()),
+        }, owner_id).await.unwrap();
+
+        let result = get_server(&pool, server.id, owner_id).await;
+        assert!(result.is_ok());
+
+        let detail = result.unwrap();
+        assert_eq!(detail.name, "Test Server");
+        assert_eq!(detail.description, Some("Description".to_string()));
+        assert_eq!(detail.member_count, 1);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_get_server_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = get_server(&pool, fake_id, owner_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_get_server_not_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let result = get_server(&pool, server.id, other_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
     }
 
 }
