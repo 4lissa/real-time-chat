@@ -451,4 +451,61 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
     }
 
+    // Update server tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_server_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let result = update_server(&pool, server.id, UpdateServerRequest {
+            name: "Updated Server".to_string(),
+            description: Some("Nouvelle description".to_string()),
+        }, owner_id).await;
+
+        assert!(result.is_ok());
+        let updated = result.unwrap();
+        assert_eq!(updated.name, "Updated Server");
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_server_not_owner(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let result = update_server(&pool, server.id, UpdateServerRequest {
+            name: "Nouveau Server".to_string(),
+            description: None,
+        }, member_id).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_server_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = update_server(&pool, fake_id, UpdateServerRequest {
+            name: "Updated Server".to_string(),
+            description: None,
+        }, owner_id).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+    
 }
