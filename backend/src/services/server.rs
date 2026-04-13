@@ -606,4 +606,57 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
     }
 
+    // Join server tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_join_server_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        let result = join_server(&pool, server.id, member_id, &invitation.code).await;
+
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().role, "member");
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_join_server_already_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let invitation2 = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        let result = join_server(&pool, server.id, member_id, &invitation2.code).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Conflict(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_join_server_invalid_code(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let result = join_server(&pool, server.id, owner_id, "INVALID1").await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
 }
