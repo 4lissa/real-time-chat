@@ -507,5 +507,51 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
-    
+
+    // Delete server tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_server_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let result = delete_server(&pool, server.id, owner_id).await;
+        assert!(result.is_ok());
+
+        let servers = list_servers(&pool, owner_id).await.unwrap();
+        assert_eq!(servers.len(), 0);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_server_not_owner(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+
+        let result = delete_server(&pool, server.id, member_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_server_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = delete_server(&pool, fake_id, owner_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
 }
