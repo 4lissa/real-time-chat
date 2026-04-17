@@ -6,6 +6,7 @@ use crate::AppState;
 use crate::handlers::auth::{signup, login, logout, refresh, me};
 use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server, leave_server, list_members, update_member, transfer_ownership};
 use crate::middleware::auth::require_auth;
+use crate::ws::ws_handler;
 
 async fn health() -> &'static str {
     "OK"
@@ -22,7 +23,8 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/auth/signup", post(signup))
         .route("/auth/login", post(login))
         .route("/auth/logout", post(logout))
-        .route("/auth/refresh", post(refresh));
+        .route("/auth/refresh", post(refresh))
+        .route("/ws", get(ws_handler));
 
     let protected_routes = Router::new()
         .route("/me", get(me))

@@ -8,6 +8,7 @@ use crate::dto::server::{CreateServerRequest, UpdateServerRequest, JoinServerReq
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::services::server as server_service;
+use crate::ws::WsEvent;
 
 pub async fn create_server(
     State(state): State<Arc<AppState>>,
@@ -53,6 +54,7 @@ pub async fn delete_server(
     Path(server_id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
     server_service::delete_server(&state.pool, server_id, auth_user.user_id).await?;
+    state.ws.emit(server_id, WsEvent::ServerDeleted { server_id });
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -72,6 +74,7 @@ pub async fn join_server(
     Json(payload): Json<JoinServerRequest>,
 ) -> Result<(StatusCode, Json<MemberResponse>), AppError> {
     let response = server_service::join_server(&state.pool, server_id, auth_user.user_id, &payload.code).await?;
+    state.ws.emit(server_id, WsEvent::MemberJoined { server_id, user_id: auth_user.user_id });
     Ok((StatusCode::OK, Json(response)))
 }
 
@@ -81,6 +84,7 @@ pub async fn leave_server(
     Path(server_id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
     server_service::leave_server(&state.pool, server_id, auth_user.user_id).await?;
+    state.ws.emit(server_id, WsEvent::MemberLeft { server_id, user_id: auth_user.user_id });
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -100,6 +104,7 @@ pub async fn update_member(
     Json(payload): Json<UpdateMemberRequest>,
 ) -> Result<Json<MemberResponse>, AppError> {
     let response = server_service::update_member(&state.pool, server_id, auth_user.user_id, target_user_id, &payload.role).await?;
+    state.ws.emit(server_id, WsEvent::RoleUpdated { server_id, user_id: target_user_id, role: payload.role });
     Ok(Json(response))
 }
 
@@ -109,5 +114,6 @@ pub async fn transfer_ownership(
     Path((server_id, target_user_id)): Path<(Uuid, Uuid)>,
 ) -> Result<Json<MemberResponse>, AppError> {
     let response = server_service::transfer_ownership(&state.pool, server_id, auth_user.user_id, target_user_id).await?;
+    state.ws.emit(server_id, WsEvent::OwnershipTransferred { server_id, new_owner_id: target_user_id });
     Ok(Json(response))
 }

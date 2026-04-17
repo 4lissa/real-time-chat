@@ -1,0 +1,19 @@
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum WsEvent {
+    ServerDeleted        { server_id: Uuid },
+    MemberJoined         { server_id: Uuid, user_id: Uuid },
+    MemberLeft           { server_id: Uuid, user_id: Uuid },
+    RoleUpdated          { server_id: Uuid, user_id: Uuid, role: String },
+    OwnershipTransferred { server_id: Uuid, new_owner_id: Uuid },
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub(crate) enum ClientMessage {
+    Subscribe { server_id: Uuid },
+    Ping,
+}
