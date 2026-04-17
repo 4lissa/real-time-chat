@@ -1,0 +1,44 @@
+export interface CreateServerRequest {
+    name: string;
+    description?: string;
+}
+
+export interface UpdateServerRequest {
+    name: string;
+    description?: string;
+}
+
+export interface JoinServerRequest {
+    code: string;
+}
+
+export interface UpdateMemberRequest {
+    role: "admin" | "member";
+}
+
+export interface ServerResponse {
+    id: string;
+    name: string;
+    created_at: string;
+}
+
+export interface ServerDetailResponse {
+    id: string;
+    name: string;
+    description: string | null;
+    member_count: number;
+    created_at: string;
+}
+
+export interface InvitationResponse {
+    code: string;
+    server_id: string;
+    expires_at: string;
+}
+
+export interface MemberResponse {
+    server_id: string;
+    user_id: string;
+    role: "owner" | "admin" | "member";
+    joined_at: string;
+}
