@@ -1,8 +1,8 @@
 import { setTokens, getAccessToken, getRefreshToken, clearTokens } from "./auth";
 import { SignupRequest, LoginRequest, TokenRequest, AuthResponse, LoginResponse, RefreshResponse, UserResponse } from "@/types/auth";
+import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse } from "@/types/server";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 let isRefreshing = false;
 
 export const apiFetch = async <T>(
@@ -10,7 +10,6 @@ export const apiFetch = async <T>(
     options: RequestInit = {}
 ): Promise<T> => {
     const accessToken = getAccessToken();
-
     const response = await fetch(`${API_URL}${endpoint}`, {
         ...options,
         headers: {
@@ -22,30 +21,25 @@ export const apiFetch = async <T>(
 
     if (response.status === 401 && !isRefreshing) {
         isRefreshing = true;
-
         const refreshToken = getRefreshToken();
         if (!refreshToken) {
             clearTokens();
             isRefreshing = false;
             throw new Error("No refresh token");
         }
-
         const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ refresh_token: refreshToken }),
         });
-
         if (!refreshResponse.ok) {
             clearTokens();
             isRefreshing = false;
             throw new Error("Session expired");
         }
-
         const data: RefreshResponse = await refreshResponse.json();
         setTokens(data.access_token, refreshToken);
         isRefreshing = false;
-
         return apiFetch<T>(endpoint, options);
     }
 
@@ -56,6 +50,8 @@ export const apiFetch = async <T>(
 
     return response.json();
 };
+
+// Auth fetch
 
 export const signup = (req: SignupRequest): Promise<AuthResponse> =>
     apiFetch<AuthResponse>("/auth/signup", {
@@ -77,3 +73,50 @@ export const logout = (req: TokenRequest): Promise<void> =>
 
 export const getMe = (): Promise<UserResponse> =>
     apiFetch<UserResponse>("/me");
+
+// Server fetch 
+
+export const createServer = (req: CreateServerRequest): Promise<ServerResponse> =>
+    apiFetch<ServerResponse>("/servers", {
+        method: "POST",
+        body: JSON.stringify(req),
+    });
+
+export const listServers = (): Promise<ServerResponse[]> =>
+    apiFetch<ServerResponse[]>("/servers");
+
+export const getServer = (serverId: string): Promise<ServerDetailResponse> =>
+    apiFetch<ServerDetailResponse>(`/servers/${serverId}`);
+
+export const updateServer = (serverId: string, req: UpdateServerRequest): Promise<ServerResponse> =>
+    apiFetch<ServerResponse>(`/servers/${serverId}`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+    });
+
+export const deleteServer = (serverId: string): Promise<void> =>
+    apiFetch<void>(`/servers/${serverId}`, { method: "DELETE" });
+
+export const createInvitation = (serverId: string): Promise<InvitationResponse> =>
+    apiFetch<InvitationResponse>(`/servers/${serverId}/invitations`, { method: "POST" });
+
+export const joinServer = (serverId: string, req: JoinServerRequest): Promise<void> =>
+    apiFetch<void>(`/servers/${serverId}/join`, {
+        method: "POST",
+        body: JSON.stringify(req),
+    });
+
+export const leaveServer = (serverId: string): Promise<void> =>
+    apiFetch<void>(`/servers/${serverId}/leave`, { method: "DELETE" });
+
+export const listMembers = (serverId: string): Promise<MemberResponse[]> =>
+    apiFetch<MemberResponse[]>(`/servers/${serverId}/members`);
+
+export const updateMember = (serverId: string, userId: string, req: UpdateMemberRequest): Promise<MemberResponse> =>
+    apiFetch<MemberResponse>(`/servers/${serverId}/members/${userId}`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+    });
+
+export const transferOwnership = (serverId: string, userId: string): Promise<void> =>
+    apiFetch<void>(`/servers/${serverId}/transfer/${userId}`, { method: "POST" });
