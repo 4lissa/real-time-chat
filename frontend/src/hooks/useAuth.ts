@@ -1,52 +1,74 @@
-import { apiFetch } from "@/lib/api";
-import { setTokens, clearTokens } from "@/lib/auth";
+import { useState } from "react";
+import { setTokens, getRefreshToken, clearTokens } from "@/lib/auth";
+import { signup as signupApi, login as loginApi, logout as logoutApi, getMe as getMeApi } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
-import {
-    LoginRequest,
-    LoginResponse,
-    SignupRequest,
-    AuthResponse,
-    UserResponse,
-} from "@/types/auth";
+import { SignupRequest, LoginRequest, AuthResponse } from "@/types/auth";
 
 export const useAuth = () => {
     const { setUser, clearUser } = useAuthStore();
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const signup = async (req: SignupRequest): Promise<AuthResponse> => {
-        const data = await apiFetch<AuthResponse>("/auth/signup", {
-            method: "POST",
-            body: JSON.stringify(req),
-        });
-        return data;
+        setIsLoading(true);
+        setError(null);
+        try {
+            return await signupApi(req);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Une erreur est survenue";
+            setError(message);
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const login = async (req: LoginRequest): Promise<void> => {
-        const data = await apiFetch<LoginResponse>("/auth/login", {
-            method: "POST",
-            body: JSON.stringify(req),
-        });
-        setTokens(data.access_token, data.refresh_token);
-        const user = await apiFetch<UserResponse>("/me");
-        setUser(user);
+        setIsLoading(true);
+        setError(null);
+        try {
+            const data = await loginApi(req);
+            setTokens(data.access_token, data.refresh_token);
+            const user = await getMeApi();
+            setUser(user);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Une erreur est survenue";
+            setError(message);
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const logout = async (): Promise<void> => {
-        const { getRefreshToken } = await import("@/lib/auth");
-        const refreshToken = getRefreshToken();
-        if (refreshToken) {
-            await apiFetch("/auth/logout", {
-                method: "POST",
-                body: JSON.stringify({ refresh_token: refreshToken }),
-            }).catch(() => { });
+        setIsLoading(true);
+        setError(null);
+        try {
+            const refreshToken = getRefreshToken();
+            if (refreshToken) {
+                await logoutApi({ refresh_token: refreshToken }).catch(() => { });
+            }
+            clearTokens();
+            clearUser();
+        } finally {
+            setIsLoading(false);
         }
-        clearTokens();
-        clearUser();
     };
 
     const getMe = async (): Promise<void> => {
-        const user = await apiFetch<UserResponse>("/me");
-        setUser(user);
+        setIsLoading(true);
+        setError(null);
+        try {
+            const user = await getMeApi();
+            setUser(user);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Une erreur est survenue";
+            setError(message);
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
     };
 
-    return { signup, login, logout, getMe };
+    return { signup, login, logout, getMe, isLoading, error };
 };

@@ -1,5 +1,5 @@
 import { setTokens, getAccessToken, getRefreshToken, clearTokens } from "./auth";
-import { RefreshResponse } from "@/types/auth";
+import { SignupRequest, LoginRequest, TokenRequest, AuthResponse, LoginResponse, RefreshResponse, UserResponse } from "@/types/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -56,3 +56,24 @@ export const apiFetch = async <T>(
 
     return response.json();
 };
+
+export const signup = (req: SignupRequest): Promise<AuthResponse> =>
+    apiFetch<AuthResponse>("/auth/signup", {
+        method: "POST",
+        body: JSON.stringify(req),
+    });
+
+export const login = (req: LoginRequest): Promise<LoginResponse> =>
+    apiFetch<LoginResponse>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(req),
+    });
+
+export const logout = (req: TokenRequest): Promise<void> =>
+    apiFetch<void>("/auth/logout", {
+        method: "POST",
+        body: JSON.stringify(req),
+    });
+
+export const getMe = (): Promise<UserResponse> =>
+    apiFetch<UserResponse>("/me");

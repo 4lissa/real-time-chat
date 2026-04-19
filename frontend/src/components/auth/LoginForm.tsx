@@ -1,21 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
 export const LoginForm = () => {
-    const { login } = useAuth();
+    const { login, isLoading, error } = useAuth();
     const router = useRouter();
-    const [error, setError] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
 
     const handleSubmit = async (e: React.BaseSyntheticEvent) => {
         e.preventDefault();
-        setError(null);
-        setIsLoading(true);
 
         const form = e.currentTarget;
         const email = (form.elements.namedItem("email") as HTMLInputElement).value;
@@ -24,10 +19,8 @@ export const LoginForm = () => {
         try {
             await login({ email, password });
             router.push("/servers");
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Une erreur est survenue");
-        } finally {
-            setIsLoading(false);
+        } catch {
+            
         }
     };
 
