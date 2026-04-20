@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { createServer as createServerApi, listServers as listServersApi, getServer as getServerApi, updateServer as updateServerApi, deleteServer as deleteServerApi, createInvitation as createInvitationApi, joinServer as joinServerApi, leaveServer as leaveServerApi, listMembers as listMembersApi, updateMember as updateMemberApi, transferOwnership as transferOwnershipApi } from "@/lib/api";
 import { useServerStore } from "@/store/serverStore";
-import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, InvitationResponse } from "@/types/server";
+import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, InvitationResponse } from "@/types/server";
 
 export const useServers = () => {
     const { servers, currentServer, members, setServers, setCurrentServer, setMembers, addServer, removeServer, editServer } = useServerStore();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const createServer = async (req: CreateServerRequest): Promise<void> => {
+    const createServer = async (req: CreateServerRequest): Promise<ServerResponse> => {
         setIsLoading(true);
         setError(null);
         try {
             const server = await createServerApi(req);
             addServer(server);
+            return server;
         } catch (err) {
             const message = err instanceof Error ? err.message : "Une erreur est survenue";
             setError(message);
