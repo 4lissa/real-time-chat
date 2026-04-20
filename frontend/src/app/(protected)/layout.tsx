@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { getAccessToken } from "@/lib/auth";
+import { WebSocketProvider } from "@/providers/WebSocketProvider";
 
 export default function ProtectedLayout({
     children,
@@ -24,5 +25,9 @@ export default function ProtectedLayout({
         });
     }, []);
 
-    return <>{children}</>;
+    return (
+        <WebSocketProvider>
+            {children}
+        </WebSocketProvider>
+    );
 }
