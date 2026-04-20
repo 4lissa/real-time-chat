@@ -45,6 +45,7 @@ pub async fn update_server(
 ) -> Result<Json<ServerResponse>, AppError> {
     dto.validate().map_err(|e| AppError::ValidationError(e.to_string()))?;
     let response = server_service::update_server(&state.pool, server_id, dto, auth_user.user_id).await?;
+    state.ws.emit(server_id, WsEvent::ServerUpdated { server_id, name: response.name.clone() });
     Ok(Json(response))
 }
 
@@ -74,7 +75,7 @@ pub async fn join_server(
     Json(payload): Json<JoinServerRequest>,
 ) -> Result<(StatusCode, Json<MemberResponse>), AppError> {
     let response = server_service::join_server(&state.pool, server_id, auth_user.user_id, &payload.code).await?;
-    state.ws.emit(server_id, WsEvent::MemberJoined { server_id, user_id: auth_user.user_id });
+    state.ws.emit(server_id, WsEvent::MemberJoined { server_id, user_id: auth_user.user_id, role: response.role.clone(), joined_at: response.joined_at});
     Ok((StatusCode::OK, Json(response)))
 }
 
@@ -114,6 +115,6 @@ pub async fn transfer_ownership(
     Path((server_id, target_user_id)): Path<(Uuid, Uuid)>,
 ) -> Result<Json<MemberResponse>, AppError> {
     let response = server_service::transfer_ownership(&state.pool, server_id, auth_user.user_id, target_user_id).await?;
-    state.ws.emit(server_id, WsEvent::OwnershipTransferred { server_id, new_owner_id: target_user_id });
+    state.ws.emit(server_id, WsEvent::OwnershipTransferred { server_id, new_owner_id: target_user_id, old_owner_id: auth_user.user_id });
     Ok(Json(response))
 }

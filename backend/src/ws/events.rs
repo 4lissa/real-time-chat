@@ -6,6 +6,7 @@ use uuid::Uuid;
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum WsEvent {
     ServerDeleted        { server_id: Uuid },
+    ServerUpdated        { server_id: Uuid, name: String },
     MemberJoined { server_id: Uuid, user_id: Uuid, role: String, joined_at: OffsetDateTime },
     MemberLeft   { server_id: Uuid, user_id: Uuid },
     RoleUpdated  { server_id: Uuid, user_id: Uuid, role: String },
