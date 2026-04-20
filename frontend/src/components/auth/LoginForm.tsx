@@ -18,7 +18,7 @@ export const LoginForm = () => {
 
         try {
             await login({ email, password });
-            router.push("/servers");
+            router.push("/dm");
         } catch {
             
         }
