@@ -36,9 +36,11 @@ export interface InvitationResponse {
     expires_at: string;
 }
 
+export type MemberRole = "owner" | "admin" | "member";
+
 export interface MemberResponse {
     server_id: string;
     user_id: string;
-    role: "owner" | "admin" | "member";
+    role: MemberRole;
     joined_at: string;
 }
