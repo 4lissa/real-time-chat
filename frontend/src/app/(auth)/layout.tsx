@@ -6,7 +6,7 @@ export default function AuthLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff]">
+        <div className="min-h-screen flex flex-col bg-white/60 backdrop-blur-sm">
             
             <Navbar variant="auth" />
 

@@ -16,8 +16,8 @@ export const Button = ({
 }: ButtonProps) => {
     const variants = {
         primary: "bg-[#7C65F0] hover:bg-[#8570e2] text-white shadow-lg shadow-[#9580f2]/20",
-        secondary: "bg-white/40 hover:bg-white/60 text-gray-600 border border-white/60 backdrop-blur-sm",
-        outline: "bg-white/30 hover:bg-white/70 text-gray-600 border border-white/60",
+        secondary: "bg-gray-100 hover:bg-gray-200 text-gray-600 border border-gray-200",
+        outline: "bg-white/40 text-gray-600 border border-white/60 hover:bg-[#7C65F0] hover:text-white",
         danger: "bg-red-500 hover:bg-red-600 text-white",
     };
 

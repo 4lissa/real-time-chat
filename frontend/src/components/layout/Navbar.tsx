@@ -7,7 +7,7 @@ interface NavbarProps {
 
 export const Navbar = ({ variant }: NavbarProps) => {
     return (
-        <nav className="flex items-center justify-between px-8 py-4 bg-white/40 backdrop-blur-md border-b border-white/50">
+        <nav className="flex items-center justify-between px-8 py-4 bg-[#7C65F0]/20 backdrop-blur-md border-b border-[#7C65F0]/30">
 
             <div className="flex items-center gap-3">
                 <Image src="/logo_placeholder.png" alt="instanT chat" width={32} height={32} className="rounded-lg" />

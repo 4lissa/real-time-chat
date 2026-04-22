@@ -2,7 +2,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 use time::OffsetDateTime;
 
-use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse};
 use crate::errors::AppError;
 use crate::models::server::ServerRole;
 use crate::repositories::server as server_repo;
@@ -214,7 +214,7 @@ pub async fn list_members(
     pool: &PgPool,
     server_id: Uuid,
     user_id: Uuid,
-) -> Result<Vec<MemberResponse>, AppError> {
+) -> Result<Vec<MemberDetailResponse>, AppError> {
     server_repo::find_by_id(pool, server_id)
         .await?
         .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
@@ -231,11 +231,12 @@ pub async fn list_members(
 
     Ok(members
         .into_iter()
-        .map(|m| MemberResponse {
-            server_id: m.server_id,
-            user_id: m.user_id,
-            role: format!("{:?}", m.role).to_lowercase(),
-            joined_at: m.joined_at,
+        .map(|(server_id, user_id, username, role, joined_at)| MemberDetailResponse {
+            server_id,
+            user_id,
+            username,
+            role: format!("{:?}", role).to_lowercase(),
+            joined_at,
         })
         .collect())
 }

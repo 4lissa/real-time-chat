@@ -62,3 +62,13 @@ pub struct MemberResponse {
     #[serde(with = "rfc3339")]
     pub joined_at: OffsetDateTime,
 }
+
+#[derive(Debug, Serialize)]
+pub struct MemberDetailResponse {
+    pub server_id: Uuid,
+    pub user_id: Uuid,
+    pub username: String,
+    pub role: String,
+    #[serde(with = "rfc3339")]
+    pub joined_at: OffsetDateTime,
+}

@@ -220,19 +220,26 @@ pub async fn remove_member(
 pub async fn find_members(
     pool: &PgPool,
     server_id: Uuid,
-) -> Result<Vec<ServerMember>, AppError> {
-    sqlx::query_as!(
-        ServerMember,
+) -> Result<Vec<(Uuid, Uuid, String, ServerRole, OffsetDateTime)>, AppError> {
+    sqlx::query!(
         r#"
-        SELECT server_id, user_id, role as "role: ServerRole", joined_at
-        FROM server_members
-        WHERE server_id = $1
-        ORDER BY joined_at ASC
+        SELECT sm.server_id, sm.user_id, u.username, sm.role as "role: ServerRole", sm.joined_at
+        FROM server_members sm
+        INNER JOIN users u ON u.id = sm.user_id
+        WHERE sm.server_id = $1
+        ORDER BY sm.joined_at ASC
         "#,
         server_id
     )
     .fetch_all(pool)
     .await
+    .map(|rows| rows.into_iter().map(|r| (
+        r.server_id,
+        r.user_id,
+        r.username,
+        r.role,
+        r.joined_at,
+    )).collect())
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
 

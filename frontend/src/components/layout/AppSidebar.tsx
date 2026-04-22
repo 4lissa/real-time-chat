@@ -66,8 +66,8 @@ export const AppSidebar = () => {
     }, []);
 
     return (
-        <div className="flex flex-col items-center gap-3 w-20 h-screen py-4 bg-white/20 backdrop-blur-md border-r border-white/30">
-
+        <div className="flex flex-col items-center gap-3 w-20 h-screen py-4 bg-[#7C65F0]/20 backdrop-blur-md border-r border-[#7C65F0]/30">
+            
             <SidebarButton
                 onClick={() => router.push("/dm")}
                 title="Messages directs"

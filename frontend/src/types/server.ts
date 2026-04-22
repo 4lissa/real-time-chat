@@ -44,3 +44,11 @@ export interface MemberResponse {
     role: MemberRole;
     joined_at: string;
 }
+
+export interface MemberDetailResponse {
+    server_id: string;
+    user_id: string;
+    username: string;
+    role: MemberRole;
+    joined_at: string;
+}

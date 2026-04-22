@@ -10,7 +10,7 @@ export const Input = ({ label, error, className = "", ...props }: InputProps) =>
                 <label className="text-sm font-medium text-gray-600">{label}</label>
             )}
             <input
-                className={`px-4 py-2 rounded-lg bg-white/50 backdrop-blur-sm border border-white/60 text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#7C65F0]/50 focus:bg-white/70 transition-all shadow-sm ${error ? "border-red-400" : ""
+                className={`px-4 py-2 rounded-lg bg-white/70 backdrop-blur-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#7C65F0]/50 focus:bg-white/70 transition-all shadow-sm ${error ? "border-red-400" : ""
                     } ${className}`}
                 {...props}
             />

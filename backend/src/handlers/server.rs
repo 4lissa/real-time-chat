@@ -4,7 +4,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::AppState;
-use crate::dto::server::{CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::services::server as server_service;
@@ -93,7 +93,7 @@ pub async fn list_members(
     State(state): State<Arc<AppState>>,
     Extension(auth_user): Extension<AuthUser>,
     Path(server_id): Path<Uuid>,
-) -> Result<Json<Vec<MemberResponse>>, AppError> {
+) -> Result<Json<Vec<MemberDetailResponse>>, AppError> {
     let members = server_service::list_members(&state.pool, server_id, auth_user.user_id).await?;
     Ok(Json(members))
 }

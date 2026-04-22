@@ -1,6 +1,6 @@
 import { setTokens, getAccessToken, getRefreshToken, clearTokens } from "./auth";
 import { SignupRequest, LoginRequest, TokenRequest, AuthResponse, LoginResponse, RefreshResponse, UserResponse } from "@/types/auth";
-import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse } from "@/types/server";
+import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse } from "@/types/server";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 let isRefreshing = false;
@@ -109,8 +109,8 @@ export const joinServer = (serverId: string, req: JoinServerRequest): Promise<vo
 export const leaveServer = (serverId: string): Promise<void> =>
     apiFetch<void>(`/servers/${serverId}/leave`, { method: "DELETE" });
 
-export const listMembers = (serverId: string): Promise<MemberResponse[]> =>
-    apiFetch<MemberResponse[]>(`/servers/${serverId}/members`);
+export const listMembers = (serverId: string): Promise<MemberDetailResponse[]> =>
+    apiFetch<MemberDetailResponse[]>(`/servers/${serverId}/members`);
 
 export const updateMember = (serverId: string, userId: string, req: UpdateMemberRequest): Promise<MemberResponse> =>
     apiFetch<MemberResponse>(`/servers/${serverId}/members/${userId}`, {

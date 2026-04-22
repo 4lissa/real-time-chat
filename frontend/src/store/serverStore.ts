@@ -1,17 +1,17 @@
 import { create } from "zustand";
-import { ServerResponse, ServerDetailResponse, MemberRole, MemberResponse } from "@/types/server";
+import { ServerResponse, ServerDetailResponse, MemberRole, MemberDetailResponse } from "@/types/server";
 
 interface ServerState {
     servers: ServerResponse[];
     currentServer: ServerDetailResponse | null;
-    members: MemberResponse[];
+    members: MemberDetailResponse[];
     setServers: (servers: ServerResponse[]) => void;
     setCurrentServer: (server: ServerDetailResponse | null) => void;
     addServer: (server: ServerResponse) => void;
     removeServer: (serverId: string) => void;
     editServer: (server: ServerResponse) => void;
-    setMembers: (members: MemberResponse[]) => void;
-    addMember: (member: MemberResponse) => void;
+    setMembers: (members: MemberDetailResponse[]) => void;
+    addMember: (member: MemberDetailResponse) => void;
     removeMember: (userId: string) => void;
     editMember: (userId: string, role: MemberRole) => void;
 }
