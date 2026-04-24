@@ -71,11 +71,10 @@ pub async fn create_invitation(
 pub async fn join_server(
     State(state): State<Arc<AppState>>,
     Extension(auth_user): Extension<AuthUser>,
-    Path(server_id): Path<Uuid>,
     Json(payload): Json<JoinServerRequest>,
-) -> Result<(StatusCode, Json<MemberResponse>), AppError> {
-    let response = server_service::join_server(&state.pool, server_id, auth_user.user_id, &payload.code).await?;
-    state.ws.emit(server_id, WsEvent::MemberJoined { server_id, user_id: auth_user.user_id, role: response.role.clone(), joined_at: response.joined_at});
+) -> Result<(StatusCode, Json<ServerResponse>), AppError> {
+    let response = server_service::join_server(&state.pool, auth_user.user_id, &payload.code).await?;
+    state.ws.emit(response.id, WsEvent::MemberJoined { server_id: response.id, user_id: auth_user.user_id, username: auth_user.username.clone(), role: "member".to_string(), joined_at: time::OffsetDateTime::now_utc()});
     Ok((StatusCode::OK, Json(response)))
 }
 

@@ -98,11 +98,13 @@ export const useServers = () => {
         }
     };
 
-    const joinServer = async (serverId: string, req: JoinServerRequest): Promise<void> => {
+    const joinServer = async (req: JoinServerRequest): Promise<ServerResponse> => {
         setIsLoading(true);
         setError(null);
         try {
-            await joinServerApi(serverId, req);
+            const server = await joinServerApi(req);
+            addServer(server);
+            return server;
         } catch (err) {
             const message = err instanceof Error ? err.message : "Une erreur est survenue";
             setError(message);

@@ -15,6 +15,7 @@ use crate::AppState;
 #[derive(Debug, Clone)]
 pub struct AuthUser {
     pub user_id: Uuid,
+    pub username: String,
 }
 
 pub fn decode_jwt(token: &str, secret: &str) -> Result<AuthUser, AppError> {
@@ -28,7 +29,7 @@ pub fn decode_jwt(token: &str, secret: &str) -> Result<AuthUser, AppError> {
     let user_id = Uuid::parse_str(&token_data.claims.sub)
         .map_err(|_| AppError::Unauthorized("Invalid token subject".to_string()))?;
 
-    Ok(AuthUser { user_id })
+    Ok(AuthUser { user_id, username: token_data.claims.username })
 }
 
 pub async fn require_auth(

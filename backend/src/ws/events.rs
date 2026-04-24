@@ -7,7 +7,7 @@ use uuid::Uuid;
 pub enum WsEvent {
     ServerDeleted        { server_id: Uuid },
     ServerUpdated        { server_id: Uuid, name: String },
-    MemberJoined { server_id: Uuid, user_id: Uuid, role: String, joined_at: OffsetDateTime },
+    MemberJoined { server_id: Uuid, user_id: Uuid, username: String, role: String, joined_at: OffsetDateTime },
     MemberLeft   { server_id: Uuid, user_id: Uuid },
     RoleUpdated  { server_id: Uuid, user_id: Uuid, role: String },
     OwnershipTransferred { server_id: Uuid, new_owner_id: Uuid, old_owner_id: Uuid },

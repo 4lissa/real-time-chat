@@ -104,8 +104,8 @@ export const deleteServer = (serverId: string): Promise<void> =>
 export const createInvitation = (serverId: string): Promise<InvitationResponse> =>
     apiFetch<InvitationResponse>(`/servers/${serverId}/invitations`, { method: "POST" });
 
-export const joinServer = (serverId: string, req: JoinServerRequest): Promise<void> =>
-    apiFetch<void>(`/servers/${serverId}/join`, {
+export const joinServer = (req: JoinServerRequest): Promise<ServerResponse> =>
+    apiFetch<ServerResponse>("/servers/join", {
         method: "POST",
         body: JSON.stringify(req),
     });

@@ -41,6 +41,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                     addMember({
                         server_id: wsEvent.server_id,
                         user_id: wsEvent.user_id,
+                        username: wsEvent.username,
                         role: wsEvent.role as "owner" | "admin" | "member",
                         joined_at: wsEvent.joined_at,
                     });

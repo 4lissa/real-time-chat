@@ -148,25 +148,18 @@ pub async fn create_invitation(
 
 pub async fn join_server(
     pool: &PgPool,
-    server_id: Uuid,
     user_id: Uuid,
     code: &str,
-) -> Result<MemberResponse, AppError> {
-    server_repo::find_by_id(pool, server_id)
-        .await?
-        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
-
+) -> Result<ServerResponse, AppError> {
     let invitation = server_repo::find_invitation_by_code(pool, code)
         .await?
         .ok_or_else(|| AppError::NotFound("Invitation not found".to_string()))?;
 
-    if invitation.server_id != server_id {
-        return Err(AppError::BadRequest("Invitation does not belong to this server".to_string()));
-    }
-
     if invitation.expires_at < OffsetDateTime::now_utc() {
         return Err(AppError::BadRequest("Invitation has expired".to_string()));
     }
+
+    let server_id = invitation.server_id;
 
     if server_repo::get_member(pool, server_id, user_id).await?.is_some() {
         return Err(AppError::Conflict("Already a member of this server".to_string()));
@@ -174,15 +167,14 @@ pub async fn join_server(
 
     server_repo::add_member(pool, server_id, user_id, &ServerRole::Member).await?;
 
-    let member = server_repo::get_member(pool, server_id, user_id)
+    let server = server_repo::find_by_id(pool, server_id)
         .await?
-        .ok_or_else(|| AppError::InternalError("Failed to retrieve member after insert".to_string()))?;
+        .ok_or_else(|| AppError::InternalError("Server not found after join".to_string()))?;
 
-    Ok(MemberResponse {
-        server_id: member.server_id,
-        user_id: member.user_id,
-        role: format!("{:?}", member.role).to_lowercase(),
-        joined_at: member.joined_at,
+    Ok(ServerResponse {
+        id: server.id,
+        name: server.name,
+        created_at: server.created_at,
     })
 }
 
@@ -484,7 +476,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = update_server(&pool, server.id, UpdateServerRequest {
             name: "Nouveau Server".to_string(),
@@ -538,7 +530,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = delete_server(&pool, server.id, member_id).await;
         assert!(result.is_err());
@@ -600,7 +592,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = create_invitation(&pool, server.id, member_id).await;
         assert!(result.is_err());
@@ -620,7 +612,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        let result = join_server(&pool, server.id, member_id, &invitation.code).await;
+        let result = join_server(&pool, member_id, &invitation.code).await;
 
         assert!(result.is_ok());
         assert_eq!(result.unwrap().role, "member");
@@ -637,10 +629,10 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let invitation2 = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        let result = join_server(&pool, server.id, member_id, &invitation2.code).await;
+        let result = join_server(&pool, member_id, &invitation2.code).await;
 
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::Conflict(_)));
@@ -655,7 +647,7 @@ mod tests {
             description: None,
         }, owner_id).await.unwrap();
 
-        let result = join_server(&pool, server.id, owner_id, "INVALID1").await;
+        let result = join_server(&pool, member_id, "INVALID1").await;
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
@@ -673,7 +665,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = leave_server(&pool, server.id, member_id).await;
         assert!(result.is_ok());
@@ -724,7 +716,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = list_members(&pool, server.id, owner_id).await;
         assert!(result.is_ok());
@@ -759,7 +751,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = update_member(&pool, server.id, owner_id, member_id, "admin").await;
         assert!(result.is_ok());
@@ -777,7 +769,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = update_member(&pool, server.id, owner_id, member_id, "moderator").await;
         assert!(result.is_err());
@@ -795,7 +787,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = update_member(&pool, server.id, member_id, owner_id, "member").await;
         assert!(result.is_err());
@@ -813,7 +805,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = update_member(&pool, server.id, owner_id, owner_id, "member").await;
         assert!(result.is_err());
@@ -833,7 +825,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = transfer_ownership(&pool, server.id, owner_id, member_id).await;
         assert!(result.is_ok());
@@ -851,7 +843,7 @@ mod tests {
         }, owner_id).await.unwrap();
 
         let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
-        join_server(&pool, server.id, member_id, &invitation.code).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
 
         let result = transfer_ownership(&pool, server.id, member_id, owner_id).await;
         assert!(result.is_err());

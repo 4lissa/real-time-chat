@@ -13,6 +13,7 @@ use crate::repositories::refresh_token as refresh_token_repo;
 #[derive(Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
+    pub username: String,
     pub exp: i64,
 }
 
@@ -62,6 +63,7 @@ pub async fn login(
 
     let claims = Claims {
         sub: user.id.to_string(),
+        username: user.username,
         exp,
     };
 
@@ -109,11 +111,17 @@ pub async fn refresh(
         return Err(AppError::Unauthorized("Refresh token expired".to_string()));
     }
 
+    let user = user_repo::find_by_id(pool, token_data.user_id)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("User not found".to_string()))?;
+
+
     let exp = (OffsetDateTime::now_utc() + time::Duration::minutes(15))
         .unix_timestamp();
 
     let claims = Claims {
         sub: token_data.user_id.to_string(),
+        username: user.username,
         exp,
     };
 

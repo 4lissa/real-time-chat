@@ -31,7 +31,7 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/servers", get(list_servers).post(create_server))
         .route("/servers/:server_id", get(get_server).put(update_server).delete(delete_server))
         .route("/servers/:server_id/invitations", post(create_invitation))
-        .route("/servers/:server_id/join", post(join_server))
+        .route("/servers/join", post(join_server))
         .route("/servers/:server_id/leave", delete(leave_server))
         .route("/servers/:server_id/members", get(list_members))
         .route("/servers/:server_id/members/:user_id", put(update_member))
