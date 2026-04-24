@@ -289,4 +289,47 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
+
+    // Channel details tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_get_channel_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let channel = create_channel(&pool, server.id, owner_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await.unwrap();
+
+        let result = get_channel(&pool, channel.id, owner_id).await;
+        assert!(result.is_ok());
+        let detail = result.unwrap();
+        assert_eq!(detail.name, "general");
+        assert_eq!(detail.server_id, server.id);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_get_channel_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = get_channel(&pool, fake_id, owner_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_get_channel_not_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let channel = create_channel(&pool, server.id, owner_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await.unwrap();
+
+        let result = get_channel(&pool, channel.id, other_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
 }
