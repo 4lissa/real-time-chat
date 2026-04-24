@@ -61,3 +61,24 @@ pub async fn find_by_id(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn update(
+    pool: &PgPool,
+    channel_id: Uuid,
+    name: &str,
+) -> Result<Channel, AppError> {
+    sqlx::query_as!(
+        Channel,
+        r#"
+        UPDATE channels
+        SET name = $1
+        WHERE id = $2
+        RETURNING id, server_id, name, created_at
+        "#,
+        name,
+        channel_id,
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}

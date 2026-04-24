@@ -1,7 +1,7 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::dto::channel::{CreateChannelRequest, ChannelResponse};
+use crate::dto::channel::{CreateChannelRequest, UpdateChannelRequest, ChannelResponse};
 use crate::errors::AppError;
 use crate::repositories::channel as channel_repo;
 use crate::repositories::server as server_repo;
@@ -79,5 +79,33 @@ pub async fn get_channel(
         server_id: channel.server_id,
         name: channel.name,
         created_at: channel.created_at,
+    })
+}
+
+pub async fn update_channel(
+    pool: &PgPool,
+    channel_id: Uuid,
+    user_id: Uuid,
+    dto: UpdateChannelRequest,
+) -> Result<ChannelResponse, AppError> {
+    let channel = channel_repo::find_by_id(pool, channel_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Channel not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, channel.server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_manage_channels(&member.role) {
+        return Err(AppError::Forbidden("Only admins and owners can update channels".to_string()));
+    }
+
+    let updated = channel_repo::update(pool, channel_id, &dto.name).await?;
+
+    Ok(ChannelResponse {
+        id: updated.id,
+        server_id: updated.server_id,
+        name: updated.name,
+        created_at: updated.created_at,
     })
 }

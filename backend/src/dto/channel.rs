@@ -10,6 +10,12 @@ pub struct CreateChannelRequest {
     pub name: String,
 }
 
+#[derive(Debug, Deserialize, Validate)]
+pub struct UpdateChannelRequest {
+    #[validate(length(min = 1, max = 100))]
+    pub name: String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ChannelResponse {
     pub id: Uuid,

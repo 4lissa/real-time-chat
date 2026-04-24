@@ -4,7 +4,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::AppState;
-use crate::dto::channel::{CreateChannelRequest, ChannelResponse};
+use crate::dto::channel::{CreateChannelRequest, UpdateChannelRequest, ChannelResponse};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::services::channel as channel_service;
@@ -37,5 +37,17 @@ pub async fn get_channel(
     Path(channel_id): Path<Uuid>,
 ) -> Result<Json<ChannelResponse>, AppError> {
     let response = channel_service::get_channel(&state.pool, channel_id, auth_user.user_id).await?;
+    Ok(Json(response))
+}
+
+pub async fn update_channel(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(channel_id): Path<Uuid>,
+    Json(dto): Json<UpdateChannelRequest>,
+) -> Result<Json<ChannelResponse>, AppError> {
+    dto.validate().map_err(|e| AppError::ValidationError(e.to_string()))?;
+    let response = channel_service::update_channel(&state.pool, channel_id, auth_user.user_id, dto).await?;
+    state.ws.emit(response.server_id, WsEvent::ChannelUpdated { server_id: response.server_id, channel_id: response.id, name: response.name.clone() });
     Ok(Json(response))
 }
