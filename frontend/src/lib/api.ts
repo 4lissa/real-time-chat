@@ -2,6 +2,7 @@ import { setTokens, getAccessToken, getRefreshToken, clearTokens } from "./auth"
 import { SignupRequest, LoginRequest, TokenRequest, AuthResponse, LoginResponse, RefreshResponse, UserResponse } from "@/types/auth";
 import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse } from "@/types/server";
 import { CreateChannelRequest, UpdateChannelRequest, ChannelResponse } from "@/types/channel";
+import { SendMessageRequest, UpdateMessageRequest, MessageResponse } from "@/types/message";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 let isRefreshing = false;
@@ -148,3 +149,23 @@ export const updateChannel = (channelId: string, req: UpdateChannelRequest): Pro
 
 export const deleteChannel = (channelId: string): Promise<void> =>
     apiFetch<void>(`/channels/${channelId}`, { method: "DELETE" });
+
+// Message fetch
+
+export const sendMessage = (channelId: string, req: SendMessageRequest): Promise<MessageResponse> =>
+    apiFetch<MessageResponse>(`/channels/${channelId}/messages`, {
+        method: "POST",
+        body: JSON.stringify(req),
+    });
+
+export const listMessages = (channelId: string): Promise<MessageResponse[]> =>
+    apiFetch<MessageResponse[]>(`/channels/${channelId}/messages`);
+
+export const updateMessage = (messageId: string, req: UpdateMessageRequest): Promise<MessageResponse> =>
+    apiFetch<MessageResponse>(`/messages/${messageId}`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+    });
+
+export const deleteMessage = (messageId: string): Promise<void> =>
+    apiFetch<void>(`/messages/${messageId}`, { method: "DELETE" });
