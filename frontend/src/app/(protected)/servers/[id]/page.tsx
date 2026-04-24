@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
 import { ChannelSidebar } from "@/components/servers/ChannelSidebar";
 import { MemberSidebar } from "@/components/servers/MemberSidebar";
+import { MessageArea } from "@/components/servers/MessageArea";
 
 export default function ServerPage() {
     const params = useParams();
@@ -35,9 +36,7 @@ export default function ServerPage() {
                 />
                 <div className="flex flex-1 overflow-hidden">
                     {showChannels && <ChannelSidebar serverId={serverId} />}
-                    <div className="flex flex-1 items-center justify-center">
-                        <p className="text-gray-400 text-sm">Channel à venir</p>
-                    </div>
+                    <MessageArea />
                     {showMembers && <MemberSidebar />}
                 </div>
             </div>
