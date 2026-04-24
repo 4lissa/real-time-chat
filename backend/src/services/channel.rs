@@ -403,4 +403,65 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
     }
+
+    // Delete channel tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_channel_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let channel = create_channel(&pool, server.id, owner_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await.unwrap();
+
+        let result = delete_channel(&pool, channel.id, owner_id).await;
+        assert!(result.is_ok());
+
+        let channels = list_channels(&pool, server.id, owner_id).await.unwrap();
+        assert_eq!(channels.len(), 0);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_channel_member_forbidden(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let invitation = server_service::create_invitation(&pool, server.id, owner_id).await.unwrap();
+        server_service::join_server(&pool, member_id, &invitation.code).await.unwrap();
+
+        let channel = create_channel(&pool, server.id, owner_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await.unwrap();
+
+        let result = delete_channel(&pool, channel.id, member_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_channel_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = delete_channel(&pool, fake_id, owner_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_channel_not_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let channel = create_channel(&pool, server.id, owner_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await.unwrap();
+
+        let result = delete_channel(&pool, channel.id, other_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
 }
