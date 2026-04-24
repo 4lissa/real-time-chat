@@ -33,3 +33,32 @@ pub async fn send_message(
         updated_at: message.updated_at,
     }, channel.server_id))
 }
+
+pub async fn list_messages(
+    pool: &PgPool,
+    channel_id: Uuid,
+    user_id: Uuid,
+) -> Result<Vec<MessageResponse>, AppError> {
+    let channel = channel_repo::find_by_id(pool, channel_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Channel not found".to_string()))?;
+
+    server_repo::get_member(pool, channel.server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    let messages = message_repo::find_by_channel(pool, channel_id).await?;
+
+    Ok(messages
+        .into_iter()
+        .map(|m| MessageResponse {
+            id: m.id,
+            channel_id: m.channel_id,
+            user_id: m.user_id,
+            username: m.username,
+            content: m.content,
+            created_at: m.created_at,
+            updated_at: m.updated_at,
+        })
+        .collect())
+}

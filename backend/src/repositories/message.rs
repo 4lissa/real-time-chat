@@ -48,3 +48,23 @@ pub async fn find_by_id(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn find_by_channel(
+    pool: &PgPool,
+    channel_id: Uuid,
+) -> Result<Vec<Message>, AppError> {
+    sqlx::query_as!(
+        Message,
+        r#"
+        SELECT m.id, m.channel_id, m.user_id, u.username, m.content, m.created_at, m.updated_at
+        FROM messages m
+        JOIN users u ON u.id = m.user_id
+        WHERE m.channel_id = $1
+        ORDER BY m.created_at ASC
+        "#,
+        channel_id,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}

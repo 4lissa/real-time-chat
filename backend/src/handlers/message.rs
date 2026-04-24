@@ -21,3 +21,12 @@ pub async fn send_message(
     state.ws.emit(server_id, WsEvent::MessageSent { server_id, channel_id: response.channel_id, message_id: response.id, user_id: response.user_id, username: response.username.clone(), content: response.content.clone(), created_at: response.created_at});
     Ok((StatusCode::CREATED, Json(response)))
 }
+
+pub async fn list_messages(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(channel_id): Path<Uuid>,
+) -> Result<Json<Vec<MessageResponse>>, AppError> {
+    let response = message_service::list_messages(&state.pool, channel_id, auth_user.user_id).await?;
+    Ok(Json(response))
+}
