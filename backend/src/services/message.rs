@@ -8,6 +8,8 @@ use crate::repositories::channel as channel_repo;
 use crate::repositories::server as server_repo;
 use crate::permissions;
 
+// Send message
+
 pub async fn send_message(
     pool: &PgPool,
     channel_id: Uuid,
@@ -34,6 +36,8 @@ pub async fn send_message(
         updated_at: message.updated_at,
     }, channel.server_id))
 }
+
+// List messages in a channel
 
 pub async fn list_messages(
     pool: &PgPool,
@@ -63,6 +67,8 @@ pub async fn list_messages(
         })
         .collect())
 }
+
+// Update message
 
 pub async fn update_message(
     pool: &PgPool,
@@ -95,6 +101,8 @@ pub async fn update_message(
     }, channel.server_id))
 }
 
+// Delete message
+
 pub async fn delete_message(
     pool: &PgPool,
     message_id: Uuid,
@@ -119,4 +127,96 @@ pub async fn delete_message(
     message_repo::delete(pool, message_id).await?;
 
     Ok((message.channel_id, channel.server_id))
+}
+
+// Tests unitaires
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::PgPool;
+    use crate::dto::server::CreateServerRequest;
+    use crate::dto::channel::CreateChannelRequest;
+    use crate::services::server as server_service;
+    use crate::services::channel as channel_service;
+
+    async fn create_user(pool: &PgPool, email: &str) -> Uuid {
+        let password_hash = bcrypt::hash("secret123", bcrypt::DEFAULT_COST).unwrap();
+        sqlx::query!(
+            "INSERT INTO users (id, username, email, password_hash) VALUES ($1, $2, $3, $4)",
+            Uuid::new_v4(),
+            email.split('@').next().unwrap(),
+            email,
+            password_hash,
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+
+        sqlx::query!("SELECT id FROM users WHERE email = $1", email)
+            .fetch_one(pool)
+            .await
+            .unwrap()
+            .id
+    }
+
+    async fn create_test_server(pool: &PgPool, owner_id: Uuid) -> crate::dto::server::ServerResponse {
+        server_service::create_server(pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap()
+    }
+
+    async fn create_test_channel(pool: &PgPool, server_id: Uuid, owner_id: Uuid) -> crate::dto::channel::ChannelResponse {
+        channel_service::create_channel(pool, server_id, owner_id, CreateChannelRequest {
+            name: "test-channel".to_string(),
+        }).await.unwrap()
+    }
+
+    // Send message tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_send_message_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let result = send_message(&pool, channel.id, owner_id, SendMessageRequest {
+            content: "Hello world".to_string(),
+        }).await;
+
+        assert!(result.is_ok());
+        let (message, _) = result.unwrap();
+        assert_eq!(message.content, "Hello world");
+        assert_eq!(message.user_id, owner_id);
+        assert_eq!(message.channel_id, channel.id);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_send_message_not_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let result = send_message(&pool, channel.id, other_id, SendMessageRequest {
+            content: "Hello world".to_string(),
+        }).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_send_message_channel_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = send_message(&pool, fake_id, owner_id, SendMessageRequest {
+            content: "Hello world".to_string(),
+        }).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
 }
