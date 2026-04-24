@@ -42,3 +42,13 @@ pub async fn update_message(
     state.ws.emit(server_id, WsEvent::MessageUpdated { server_id, channel_id: response.channel_id, message_id: response.id, content: response.content.clone() });
     Ok(Json(response))
 }
+
+pub async fn delete_message(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(message_id): Path<Uuid>,
+) -> Result<StatusCode, AppError> {
+    let (channel_id, server_id) = message_service::delete_message(&state.pool, message_id, auth_user.user_id).await?;
+    state.ws.emit(server_id, WsEvent::MessageDeleted { server_id, channel_id, message_id });
+    Ok(StatusCode::NO_CONTENT)
+}

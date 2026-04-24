@@ -90,3 +90,20 @@ pub async fn update(
     find_by_id(pool, message_id).await?
         .ok_or_else(|| AppError::InternalError("Message not found after update".to_string()))
 }
+
+pub async fn delete(
+    pool: &PgPool,
+    message_id: Uuid,
+) -> Result<(), AppError> {
+    sqlx::query!(
+        r#"
+        DELETE FROM messages
+        WHERE id = $1
+        "#,
+        message_id,
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+    Ok(())
+}

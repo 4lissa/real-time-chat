@@ -6,6 +6,7 @@ use crate::errors::AppError;
 use crate::repositories::message as message_repo;
 use crate::repositories::channel as channel_repo;
 use crate::repositories::server as server_repo;
+use crate::permissions;
 
 pub async fn send_message(
     pool: &PgPool,
@@ -92,4 +93,30 @@ pub async fn update_message(
         created_at: updated.created_at,
         updated_at: updated.updated_at,
     }, channel.server_id))
+}
+
+pub async fn delete_message(
+    pool: &PgPool,
+    message_id: Uuid,
+    user_id: Uuid,
+) -> Result<(Uuid, Uuid), AppError> {
+    let message = message_repo::find_by_id(pool, message_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Message not found".to_string()))?;
+
+    let channel = channel_repo::find_by_id(pool, message.channel_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Channel not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, channel.server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if message.user_id != user_id && !permissions::can_delete_message(&member.role) {
+        return Err(AppError::Forbidden("You can only delete your own messages".to_string()));
+    }
+
+    message_repo::delete(pool, message_id).await?;
+
+    Ok((message.channel_id, channel.server_id))
 }
