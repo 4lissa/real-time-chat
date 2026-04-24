@@ -8,6 +8,9 @@ export type WsEvent =
     | { type: "channel_created"; server_id: string; channel_id: string; name: string }
     | { type: "channel_updated"; server_id: string; channel_id: string; name: string }
     | { type: "channel_deleted"; server_id: string; channel_id: string }
+    | { type: "message_sent"; server_id: string; channel_id: string; message_id: string; user_id: string; username: string; content: string; created_at: string }
+    | { type: "message_updated"; server_id: string; channel_id: string; message_id: string; content: string }
+    | { type: "message_deleted"; server_id: string; channel_id: string; message_id: string }
     | { type: "pong" };
 
 export type ClientMessage =

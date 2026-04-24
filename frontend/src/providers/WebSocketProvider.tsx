@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useServerStore } from "@/store/serverStore";
 import { useChannelStore } from "@/store/channelStore";
+import { useMessageStore } from "@/store/messageStore";
 import { getAccessToken } from "@/lib/auth";
 import { WsEvent, ClientMessage } from "@/types/ws";
 
@@ -31,6 +32,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
             const wsEvent: WsEvent = JSON.parse(event.data);
             const { removeServer, editServer, addMember, removeMember, editMember, servers } = useServerStore.getState();
             const { addChannel, removeChannel, editChannel } = useChannelStore.getState();
+            const { addMessage, removeMessage, editMessage } = useMessageStore.getState();
 
             switch (wsEvent.type) {
                 case "pong":
@@ -77,6 +79,23 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                     break;
                 case "channel_deleted":
                     removeChannel(wsEvent.channel_id);
+                    break;
+                case "message_sent":
+                    addMessage({
+                        id: wsEvent.message_id,
+                        channel_id: wsEvent.channel_id,
+                        user_id: wsEvent.user_id,
+                        username: wsEvent.username,
+                        content: wsEvent.content,
+                        created_at: wsEvent.created_at,
+                        updated_at: wsEvent.created_at,
+                    });
+                    break;
+                case "message_updated":
+                    editMessage(wsEvent.message_id, wsEvent.content);
+                    break;
+                case "message_deleted":
+                    removeMessage(wsEvent.message_id);
                     break;
             }
         };
