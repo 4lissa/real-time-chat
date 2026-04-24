@@ -329,4 +329,79 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
+
+    // Delete message tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_message_success_author(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let (message, _) = send_message(&pool, channel.id, owner_id, SendMessageRequest {
+            content: "Hello".to_string(),
+        }).await.unwrap();
+
+        let result = delete_message(&pool, message.id, owner_id).await;
+        assert!(result.is_ok());
+
+        let messages = list_messages(&pool, channel.id, owner_id).await.unwrap();
+        assert_eq!(messages.len(), 0);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_message_success_admin(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+        let admin_id = create_user(&pool, "admin@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let invitation = server_service::create_invitation(&pool, server.id, owner_id).await.unwrap();
+        server_service::join_server(&pool, member_id, &invitation.code).await.unwrap();
+
+        let invitation2 = server_service::create_invitation(&pool, server.id, owner_id).await.unwrap();
+        server_service::join_server(&pool, admin_id, &invitation2.code).await.unwrap();
+        server_service::update_member(&pool, server.id, owner_id, admin_id, "admin").await.unwrap();
+
+        let (message, _) = send_message(&pool, channel.id, member_id, SendMessageRequest {
+            content: "Hello".to_string(),
+        }).await.unwrap();
+
+        let result = delete_message(&pool, message.id, admin_id).await;
+        assert!(result.is_ok());
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_message_forbidden_not_author(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let invitation = server_service::create_invitation(&pool, server.id, owner_id).await.unwrap();
+        server_service::join_server(&pool, member_id, &invitation.code).await.unwrap();
+
+        let invitation2 = server_service::create_invitation(&pool, server.id, owner_id).await.unwrap();
+        server_service::join_server(&pool, other_id, &invitation2.code).await.unwrap();
+
+        let (message, _) = send_message(&pool, channel.id, owner_id, SendMessageRequest {
+            content: "Hello".to_string(),
+        }).await.unwrap();
+
+        let result = delete_message(&pool, message.id, member_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_delete_message_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = delete_message(&pool, fake_id, owner_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
 }
