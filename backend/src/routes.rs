@@ -5,7 +5,7 @@ use tower_http::cors::{CorsLayer, Any};
 use crate::AppState;
 use crate::handlers::auth::{signup, login, logout, refresh, me};
 use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server, leave_server, list_members, update_member, transfer_ownership};
-use crate::handlers::channel::{create_channel, list_channels};
+use crate::handlers::channel::{create_channel, list_channels, get_channel};
 use crate::middleware::auth::require_auth;
 use crate::ws::ws_handler;
 
@@ -38,6 +38,7 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/servers/:server_id/members/:user_id", put(update_member))
         .route("/servers/:server_id/transfer/:user_id", post(transfer_ownership))
         .route("/servers/:server_id/channels", post(create_channel).get(list_channels))
+        .route("/channels/:channel_id", get(get_channel))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             require_auth,

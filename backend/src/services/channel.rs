@@ -60,3 +60,24 @@ pub async fn list_channels(
         })
         .collect())
 }
+
+pub async fn get_channel(
+    pool: &PgPool,
+    channel_id: Uuid,
+    user_id: Uuid,
+) -> Result<ChannelResponse, AppError> {
+    let channel = channel_repo::find_by_id(pool, channel_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Channel not found".to_string()))?;
+
+    server_repo::get_member(pool, channel.server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    Ok(ChannelResponse {
+        id: channel.id,
+        server_id: channel.server_id,
+        name: channel.name,
+        created_at: channel.created_at,
+    })
+}

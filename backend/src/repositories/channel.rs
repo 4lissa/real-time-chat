@@ -43,3 +43,21 @@ pub async fn find_by_server(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn find_by_id(
+    pool: &PgPool,
+    channel_id: Uuid,
+) -> Result<Option<Channel>, AppError> {
+    sqlx::query_as!(
+        Channel,
+        r#"
+        SELECT id, server_id, name, created_at
+        FROM channels
+        WHERE id = $1
+        "#,
+        channel_id,
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}

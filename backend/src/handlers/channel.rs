@@ -30,3 +30,12 @@ pub async fn list_channels(
     let response = channel_service::list_channels(&state.pool, server_id, auth_user.user_id).await?;
     Ok(Json(response))
 }
+
+pub async fn get_channel(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(channel_id): Path<Uuid>,
+) -> Result<Json<ChannelResponse>, AppError> {
+    let response = channel_service::get_channel(&state.pool, channel_id, auth_user.user_id).await?;
+    Ok(Json(response))
+}
