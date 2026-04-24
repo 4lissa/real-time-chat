@@ -6,6 +6,7 @@ use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerRespons
 use crate::errors::AppError;
 use crate::models::server::ServerRole;
 use crate::repositories::server as server_repo;
+use crate::repositories::channel as channel_repo;
 use crate::permissions;
 
 // Create server
@@ -17,6 +18,7 @@ pub async fn create_server(
 ) -> Result<ServerResponse, AppError> {
     let server = server_repo::create(pool, &dto.name, dto.description.as_deref()).await?;
     server_repo::add_member(pool, server.id, owner_id, &ServerRole::Owner).await?;
+    channel_repo::create(pool, server.id, "général").await?;
 
     Ok(ServerResponse {
         id: server.id,
@@ -703,7 +705,7 @@ mod tests {
         assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
     }
 
-// List members tests
+    // List members tests
 
     #[sqlx::test(migrations = "./migrations")]
     async fn test_list_members_success(pool: PgPool) {

@@ -256,17 +256,7 @@ mod tests {
 
         let result = list_channels(&pool, server.id, owner_id).await;
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().len(), 2);
-    }
-
-    #[sqlx::test(migrations = "./migrations")]
-    async fn test_list_channels_empty(pool: PgPool) {
-        let owner_id = create_user(&pool, "owner@test.com").await;
-        let server = create_test_server(&pool, owner_id).await;
-
-        let result = list_channels(&pool, server.id, owner_id).await;
-        assert!(result.is_ok());
-        assert_eq!(result.unwrap().len(), 0);
+        assert_eq!(result.unwrap().len(), 3);
     }
 
     #[sqlx::test(migrations = "./migrations")]
@@ -419,7 +409,7 @@ mod tests {
         assert!(result.is_ok());
 
         let channels = list_channels(&pool, server.id, owner_id).await.unwrap();
-        assert_eq!(channels.len(), 0);
+        assert_eq!(channels.len(), 1);
     }
 
     #[sqlx::test(migrations = "./migrations")]

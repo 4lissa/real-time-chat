@@ -57,7 +57,7 @@ pub async fn delete_channel(
     Extension(auth_user): Extension<AuthUser>,
     Path(channel_id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
-    let (server_id) = channel_service::delete_channel(&state.pool, channel_id, auth_user.user_id).await?;
+    let server_id = channel_service::delete_channel(&state.pool, channel_id, auth_user.user_id).await?;
     state.ws.emit(server_id, WsEvent::ChannelDeleted { server_id, channel_id });
     Ok(StatusCode::NO_CONTENT)
 }

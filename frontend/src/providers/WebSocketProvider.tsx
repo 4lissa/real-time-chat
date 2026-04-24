@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useServerStore } from "@/store/serverStore";
+import { useChannelStore } from "@/store/channelStore";
 import { getAccessToken } from "@/lib/auth";
 import { WsEvent, ClientMessage } from "@/types/ws";
 
@@ -28,15 +29,22 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
 
         ws.onmessage = (event) => {
             const wsEvent: WsEvent = JSON.parse(event.data);
-            const { removeServer, editServer, addMember, removeMember, editMember } = useServerStore.getState();
+            const { removeServer, editServer, addMember, removeMember, editMember, servers } = useServerStore.getState();
+            const { addChannel, removeChannel, editChannel } = useChannelStore.getState();
 
             switch (wsEvent.type) {
+                case "pong":
+                    break;
                 case "server_deleted":
                     removeServer(wsEvent.server_id);
                     break;
-                case "server_updated":
-                    editServer({ id: wsEvent.server_id, name: wsEvent.name, created_at: "" });
+                case "server_updated": {
+                    const existing = servers.find((s) => s.id === wsEvent.server_id);
+                    if (existing) {
+                        editServer({ ...existing, name: wsEvent.name });
+                    }
                     break;
+                }
                 case "member_joined":
                     addMember({
                         server_id: wsEvent.server_id,
@@ -47,14 +55,28 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                     });
                     break;
                 case "member_left":
-                    removeMember(wsEvent.user_id);
+                    removeMember(wsEvent.server_id, wsEvent.user_id);
                     break;
                 case "role_updated":
-                    editMember(wsEvent.user_id, wsEvent.role as "owner" | "admin" | "member");
+                    editMember(wsEvent.server_id, wsEvent.user_id, wsEvent.role as "owner" | "admin" | "member");
                     break;
                 case "ownership_transferred":
-                    editMember(wsEvent.new_owner_id, "owner");
-                    editMember(wsEvent.old_owner_id, "member");
+                    editMember(wsEvent.server_id, wsEvent.new_owner_id, "owner");
+                    editMember(wsEvent.server_id, wsEvent.old_owner_id, "member");
+                    break;
+                case "channel_created":
+                    addChannel({
+                        id: wsEvent.channel_id,
+                        server_id: wsEvent.server_id,
+                        name: wsEvent.name,
+                        created_at: new Date().toISOString(),
+                    });
+                    break;
+                case "channel_updated":
+                    editChannel(wsEvent.channel_id, wsEvent.name);
+                    break;
+                case "channel_deleted":
+                    removeChannel(wsEvent.channel_id);
                     break;
             }
         };
