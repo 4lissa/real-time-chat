@@ -273,4 +273,60 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
+
+    // Update message tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_message_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let (message, _) = send_message(&pool, channel.id, owner_id, SendMessageRequest {
+            content: "Original".to_string(),
+        }).await.unwrap();
+
+        let result = update_message(&pool, message.id, owner_id, UpdateMessageRequest {
+            content: "Updated".to_string(),
+        }).await;
+
+        assert!(result.is_ok());
+        let (updated, _) = result.unwrap();
+        assert_eq!(updated.content, "Updated");
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_message_not_author(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let invitation = server_service::create_invitation(&pool, server.id, owner_id).await.unwrap();
+        server_service::join_server(&pool, member_id, &invitation.code).await.unwrap();
+
+        let (message, _) = send_message(&pool, channel.id, owner_id, SendMessageRequest {
+            content: "Original".to_string(),
+        }).await.unwrap();
+
+        let result = update_message(&pool, message.id, member_id, UpdateMessageRequest {
+            content: "Updated".to_string(),
+        }).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_update_message_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = update_message(&pool, fake_id, owner_id, UpdateMessageRequest {
+            content: "Updated".to_string(),
+        }).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
 }
