@@ -1,0 +1,36 @@
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::dto::channel::{CreateChannelRequest, ChannelResponse};
+use crate::errors::AppError;
+use crate::repositories::channel as channel_repo;
+use crate::repositories::server as server_repo;
+use crate::permissions;
+
+pub async fn create_channel(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+    dto: CreateChannelRequest,
+) -> Result<ChannelResponse, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_manage_channels(&member.role) {
+        return Err(AppError::Forbidden("Only admins and owners can create channels".to_string()));
+    }
+
+    let channel = channel_repo::create(pool, server_id, &dto.name).await?;
+
+    Ok(ChannelResponse {
+        id: channel.id,
+        server_id: channel.server_id,
+        name: channel.name,
+        created_at: channel.created_at,
+    })
+}

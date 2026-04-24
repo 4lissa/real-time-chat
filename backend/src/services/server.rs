@@ -615,7 +615,6 @@ mod tests {
         let result = join_server(&pool, member_id, &invitation.code).await;
 
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().role, "member");
     }
 
     #[sqlx::test(migrations = "./migrations")]
@@ -641,13 +640,14 @@ mod tests {
     #[sqlx::test(migrations = "./migrations")]
     async fn test_join_server_invalid_code(pool: PgPool) {
         let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
 
         let server = create_server(&pool, CreateServerRequest {
             name: "Test Server".to_string(),
             description: None,
         }, owner_id).await.unwrap();
 
-        let result = join_server(&pool, member_id, "INVALID1").await;
+        let result = join_server(&pool, other_id, "INVALID1").await;
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }

@@ -23,3 +23,7 @@ pub fn can_update_server(role: &ServerRole) -> bool {
 pub fn can_delete_server(role: &ServerRole) -> bool {
     matches!(role, ServerRole::Owner)
 }
+
+pub fn can_manage_channels(role: &ServerRole) -> bool {
+    matches!(role, ServerRole::Admin | ServerRole::Owner)
+}

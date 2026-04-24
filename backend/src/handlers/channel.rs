@@ -1,0 +1,23 @@
+use axum::{extract::{Extension, State, Path}, http::StatusCode, Json};
+use std::sync::Arc;
+use uuid::Uuid;
+use validator::Validate;
+
+use crate::AppState;
+use crate::dto::channel::{CreateChannelRequest, ChannelResponse};
+use crate::errors::AppError;
+use crate::middleware::auth::AuthUser;
+use crate::services::channel as channel_service;
+use crate::ws::WsEvent;
+
+pub async fn create_channel(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+    Json(dto): Json<CreateChannelRequest>,
+) -> Result<(StatusCode, Json<ChannelResponse>), AppError> {
+    dto.validate().map_err(|e| AppError::ValidationError(e.to_string()))?;
+    let response = channel_service::create_channel(&state.pool, server_id, auth_user.user_id, dto).await?;
+    state.ws.emit(server_id, WsEvent::ChannelCreated { server_id, channel_id: response.id, name: response.name.clone()});
+    Ok((StatusCode::CREATED, Json(response)))
+}
