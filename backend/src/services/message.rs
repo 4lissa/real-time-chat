@@ -219,4 +219,58 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
     }
+
+    // List messages tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_list_messages_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        send_message(&pool, channel.id, owner_id, SendMessageRequest {
+            content: "Message 1".to_string(),
+        }).await.unwrap();
+
+        send_message(&pool, channel.id, owner_id, SendMessageRequest {
+            content: "Message 2".to_string(),
+        }).await.unwrap();
+
+        let result = list_messages(&pool, channel.id, owner_id).await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().len(), 2);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_list_messages_empty(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let result = list_messages(&pool, channel.id, owner_id).await;
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().len(), 0);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_list_messages_not_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+        let channel = create_test_channel(&pool, server.id, owner_id).await;
+
+        let result = list_messages(&pool, channel.id, other_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_list_messages_channel_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = list_messages(&pool, fake_id, owner_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
 }
