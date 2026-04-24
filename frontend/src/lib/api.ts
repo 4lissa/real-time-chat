@@ -1,6 +1,7 @@
 import { setTokens, getAccessToken, getRefreshToken, clearTokens } from "./auth";
 import { SignupRequest, LoginRequest, TokenRequest, AuthResponse, LoginResponse, RefreshResponse, UserResponse } from "@/types/auth";
 import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse } from "@/types/server";
+import { CreateChannelRequest, UpdateChannelRequest, ChannelResponse } from "@/types/channel";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 let isRefreshing = false;
@@ -78,7 +79,7 @@ export const logout = (req: TokenRequest): Promise<void> =>
 export const getMe = (): Promise<UserResponse> =>
     apiFetch<UserResponse>("/me");
 
-// Server fetch 
+// Server fetch
 
 export const createServer = (req: CreateServerRequest): Promise<ServerResponse> =>
     apiFetch<ServerResponse>("/servers", {
@@ -124,3 +125,26 @@ export const updateMember = (serverId: string, userId: string, req: UpdateMember
 
 export const transferOwnership = (serverId: string, userId: string): Promise<void> =>
     apiFetch<void>(`/servers/${serverId}/transfer/${userId}`, { method: "POST" });
+
+// Channel fetch
+
+export const createChannel = (serverId: string, req: CreateChannelRequest): Promise<ChannelResponse> =>
+    apiFetch<ChannelResponse>(`/servers/${serverId}/channels`, {
+        method: "POST",
+        body: JSON.stringify(req),
+    });
+
+export const listChannels = (serverId: string): Promise<ChannelResponse[]> =>
+    apiFetch<ChannelResponse[]>(`/servers/${serverId}/channels`);
+
+export const getChannel = (channelId: string): Promise<ChannelResponse> =>
+    apiFetch<ChannelResponse>(`/channels/${channelId}`);
+
+export const updateChannel = (channelId: string, req: UpdateChannelRequest): Promise<ChannelResponse> =>
+    apiFetch<ChannelResponse>(`/channels/${channelId}`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+    });
+
+export const deleteChannel = (channelId: string): Promise<void> =>
+    apiFetch<void>(`/channels/${channelId}`, { method: "DELETE" });
