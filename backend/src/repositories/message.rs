@@ -68,3 +68,25 @@ pub async fn find_by_channel(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn update(
+    pool: &PgPool,
+    message_id: Uuid,
+    content: &str,
+) -> Result<Message, AppError> {
+    sqlx::query!(
+        r#"
+        UPDATE messages
+        SET content = $1, updated_at = NOW()
+        WHERE id = $2
+        "#,
+        content,
+        message_id,
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+
+    find_by_id(pool, message_id).await?
+        .ok_or_else(|| AppError::InternalError("Message not found after update".to_string()))
+}

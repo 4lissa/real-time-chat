@@ -1,7 +1,7 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::dto::message::{SendMessageRequest, MessageResponse};
+use crate::dto::message::{SendMessageRequest, UpdateMessageRequest, MessageResponse};
 use crate::errors::AppError;
 use crate::repositories::message as message_repo;
 use crate::repositories::channel as channel_repo;
@@ -61,4 +61,35 @@ pub async fn list_messages(
             updated_at: m.updated_at,
         })
         .collect())
+}
+
+pub async fn update_message(
+    pool: &PgPool,
+    message_id: Uuid,
+    user_id: Uuid,
+    dto: UpdateMessageRequest,
+) -> Result<(MessageResponse, Uuid), AppError> {
+    let message = message_repo::find_by_id(pool, message_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Message not found".to_string()))?;
+
+    if message.user_id != user_id {
+        return Err(AppError::Forbidden("You can only edit your own messages".to_string()));
+    }
+
+    let channel = channel_repo::find_by_id(pool, message.channel_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Channel not found".to_string()))?;
+
+    let updated = message_repo::update(pool, message_id, &dto.content).await?;
+
+    Ok((MessageResponse {
+        id: updated.id,
+        channel_id: updated.channel_id,
+        user_id: updated.user_id,
+        username: updated.username,
+        content: updated.content,
+        created_at: updated.created_at,
+        updated_at: updated.updated_at,
+    }, channel.server_id))
 }

@@ -10,6 +10,12 @@ pub struct SendMessageRequest {
     pub content: String,
 }
 
+#[derive(Debug, Deserialize, Validate)]
+pub struct UpdateMessageRequest {
+    #[validate(length(min = 1, max = 2000))]
+    pub content: String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct MessageResponse {
     pub id: Uuid,
