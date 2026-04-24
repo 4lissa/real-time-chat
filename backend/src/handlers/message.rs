@@ -1,0 +1,23 @@
+use axum::{extract::{Extension, State, Path}, http::StatusCode, Json};
+use std::sync::Arc;
+use uuid::Uuid;
+use validator::Validate;
+
+use crate::AppState;
+use crate::dto::message::{SendMessageRequest, MessageResponse};
+use crate::errors::AppError;
+use crate::middleware::auth::AuthUser;
+use crate::services::message as message_service;
+use crate::ws::WsEvent;
+
+pub async fn send_message(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(channel_id): Path<Uuid>,
+    Json(dto): Json<SendMessageRequest>,
+) -> Result<(StatusCode, Json<MessageResponse>), AppError> {
+    dto.validate().map_err(|e| AppError::ValidationError(e.to_string()))?;
+    let (response, server_id) = message_service::send_message(&state.pool, channel_id, auth_user.user_id, dto).await?;
+    state.ws.emit(server_id, WsEvent::MessageSent { server_id, channel_id: response.channel_id, message_id: response.id, user_id: response.user_id, username: response.username.clone(), content: response.content.clone(), created_at: response.created_at});
+    Ok((StatusCode::CREATED, Json(response)))
+}

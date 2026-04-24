@@ -14,6 +14,7 @@ pub enum WsEvent {
     ChannelCreated       { server_id: Uuid, channel_id: Uuid, name: String },
     ChannelUpdated       { server_id: Uuid, channel_id: Uuid, name: String },
     ChannelDeleted       { server_id: Uuid, channel_id: Uuid },
+    MessageSent          { server_id: Uuid, channel_id: Uuid, message_id: Uuid, user_id: Uuid, username: String, content: String, created_at: OffsetDateTime },
 }
 
 #[derive(Debug, Deserialize)]
