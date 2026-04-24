@@ -7,6 +7,8 @@ use crate::repositories::channel as channel_repo;
 use crate::repositories::server as server_repo;
 use crate::permissions;
 
+// Create channel
+
 pub async fn create_channel(
     pool: &PgPool,
     server_id: Uuid,
@@ -35,6 +37,8 @@ pub async fn create_channel(
     })
 }
 
+// List channels of a server
+
 pub async fn list_channels(
     pool: &PgPool,
     server_id: Uuid,
@@ -61,6 +65,8 @@ pub async fn list_channels(
         .collect())
 }
 
+// Get channel details
+
 pub async fn get_channel(
     pool: &PgPool,
     channel_id: Uuid,
@@ -81,6 +87,8 @@ pub async fn get_channel(
         created_at: channel.created_at,
     })
 }
+
+// Update channel
 
 pub async fn update_channel(
     pool: &PgPool,
@@ -110,6 +118,8 @@ pub async fn update_channel(
     })
 }
 
+// Delete channel
+
 pub async fn delete_channel(
     pool: &PgPool,
     channel_id: Uuid,
@@ -130,4 +140,102 @@ pub async fn delete_channel(
     channel_repo::delete(pool, channel_id).await?;
 
     Ok(channel.server_id)
+}
+
+// Tests unitaires 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::PgPool;
+    use crate::dto::server::CreateServerRequest;
+    use crate::services::server as server_service;
+
+    async fn create_user(pool: &PgPool, email: &str) -> Uuid {
+        let password_hash = bcrypt::hash("secret123", bcrypt::DEFAULT_COST).unwrap();
+        sqlx::query!(
+            "INSERT INTO users (id, username, email, password_hash) VALUES ($1, $2, $3, $4)",
+            Uuid::new_v4(),
+            email.split('@').next().unwrap(),
+            email,
+            password_hash,
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+
+        sqlx::query!("SELECT id FROM users WHERE email = $1", email)
+            .fetch_one(pool)
+            .await
+            .unwrap()
+            .id
+    }
+
+    async fn create_test_server(pool: &PgPool, owner_id: Uuid) -> crate::dto::server::ServerResponse {
+        server_service::create_server(pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap()
+    }
+
+    // Create channel tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_channel_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let result = create_channel(&pool, server.id, owner_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await;
+
+        assert!(result.is_ok());
+        let channel = result.unwrap();
+        assert_eq!(channel.name, "general");
+        assert_eq!(channel.server_id, server.id);
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_channel_member_forbidden(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let invitation = server_service::create_invitation(&pool, server.id, owner_id).await.unwrap();
+        server_service::join_server(&pool, member_id, &invitation.code).await.unwrap();
+
+        let result = create_channel(&pool, server.id, member_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_channel_not_member(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+        let server = create_test_server(&pool, owner_id).await;
+
+        let result = create_channel(&pool, server.id, other_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_create_channel_server_not_found(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let fake_id = Uuid::new_v4();
+
+        let result = create_channel(&pool, fake_id, owner_id, CreateChannelRequest {
+            name: "general".to_string(),
+        }).await;
+
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
 }
