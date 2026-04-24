@@ -34,3 +34,29 @@ pub async fn create_channel(
         created_at: channel.created_at,
     })
 }
+
+pub async fn list_channels(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<Vec<ChannelResponse>, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    server_repo::get_member(pool, server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    let channels = channel_repo::find_by_server(pool, server_id).await?;
+
+    Ok(channels
+        .into_iter()
+        .map(|c| ChannelResponse {
+            id: c.id,
+            server_id: c.server_id,
+            name: c.name,
+            created_at: c.created_at,
+        })
+        .collect())
+}

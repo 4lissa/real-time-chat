@@ -24,3 +24,22 @@ pub async fn create(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn find_by_server(
+    pool: &PgPool,
+    server_id: Uuid,
+) -> Result<Vec<Channel>, AppError> {
+    sqlx::query_as!(
+        Channel,
+        r#"
+        SELECT id, server_id, name, created_at
+        FROM channels
+        WHERE server_id = $1
+        ORDER BY created_at ASC
+        "#,
+        server_id,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}

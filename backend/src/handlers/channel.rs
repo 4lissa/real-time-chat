@@ -21,3 +21,12 @@ pub async fn create_channel(
     state.ws.emit(server_id, WsEvent::ChannelCreated { server_id, channel_id: response.id, name: response.name.clone()});
     Ok((StatusCode::CREATED, Json(response)))
 }
+
+pub async fn list_channels(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+) -> Result<Json<Vec<ChannelResponse>>, AppError> {
+    let response = channel_service::list_channels(&state.pool, server_id, auth_user.user_id).await?;
+    Ok(Json(response))
+}
