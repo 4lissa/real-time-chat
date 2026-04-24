@@ -109,3 +109,25 @@ pub async fn update_channel(
         created_at: updated.created_at,
     })
 }
+
+pub async fn delete_channel(
+    pool: &PgPool,
+    channel_id: Uuid,
+    user_id: Uuid,
+) -> Result<Uuid, AppError> {
+    let channel = channel_repo::find_by_id(pool, channel_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Channel not found".to_string()))?;
+
+    let member = server_repo::get_member(pool, channel.server_id, user_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_manage_channels(&member.role) {
+        return Err(AppError::Forbidden("Only admins and owners can delete channels".to_string()));
+    }
+
+    channel_repo::delete(pool, channel_id).await?;
+
+    Ok(channel.server_id)
+}

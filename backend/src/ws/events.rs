@@ -13,6 +13,7 @@ pub enum WsEvent {
     OwnershipTransferred { server_id: Uuid, new_owner_id: Uuid, old_owner_id: Uuid },
     ChannelCreated       { server_id: Uuid, channel_id: Uuid, name: String },
     ChannelUpdated       { server_id: Uuid, channel_id: Uuid, name: String },
+    ChannelDeleted       { server_id: Uuid, channel_id: Uuid },
 }
 
 #[derive(Debug, Deserialize)]
