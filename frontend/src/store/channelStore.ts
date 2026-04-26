@@ -16,7 +16,11 @@ export const useChannelStore = create<ChannelState>((set) => ({
     currentChannel: null,
     setChannels: (channels) => set({ channels }),
     setCurrentChannel: (channel) => set({ currentChannel: channel }),
-    addChannel: (channel) => set((state) => ({ channels: [...state.channels, channel] })),
+    addChannel: (channel) => set((state) =>
+        state.channels.some((c) => c.id === channel.id)
+            ? state
+            : { channels: [...state.channels, channel] }
+    ),
     removeChannel: (channelId) => set((state) => ({ channels: state.channels.filter((c) => c.id !== channelId) })),
     editChannel: (channelId, name) => set((state) => ({
         channels: state.channels.map((c) => c.id === channelId ? { ...c, name } : c),

@@ -12,7 +12,11 @@ interface MessageState {
 export const useMessageStore = create<MessageState>((set) => ({
     messages: [],
     setMessages: (messages) => set({ messages }),
-    addMessage: (message) => set((state) => ({ messages: [...state.messages, message] })),
+    addMessage: (message) => set((state) =>
+        state.messages.some((m) => m.id === message.id)
+            ? state
+            : { messages: [...state.messages, message] }
+    ),
     removeMessage: (messageId) => set((state) => ({
         messages: state.messages.filter((m) => m.id !== messageId),
     })),

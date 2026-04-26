@@ -7,14 +7,14 @@ use uuid::Uuid;
 pub enum WsEvent {
     ServerDeleted        { server_id: Uuid },
     ServerUpdated        { server_id: Uuid, name: String },
-    MemberJoined { server_id: Uuid, user_id: Uuid, username: String, role: String, joined_at: OffsetDateTime },
+    MemberJoined { server_id: Uuid, user_id: Uuid, username: String, role: String, #[serde(with = "time::serde::rfc3339")] joined_at: OffsetDateTime },
     MemberLeft   { server_id: Uuid, user_id: Uuid },
     RoleUpdated  { server_id: Uuid, user_id: Uuid, role: String },
     OwnershipTransferred { server_id: Uuid, new_owner_id: Uuid, old_owner_id: Uuid },
     ChannelCreated       { server_id: Uuid, channel_id: Uuid, name: String },
     ChannelUpdated       { server_id: Uuid, channel_id: Uuid, name: String },
     ChannelDeleted       { server_id: Uuid, channel_id: Uuid },
-    MessageSent          { server_id: Uuid, channel_id: Uuid, message_id: Uuid, user_id: Uuid, username: String, content: String, created_at: OffsetDateTime },
+    MessageSent          { server_id: Uuid, channel_id: Uuid, message_id: Uuid, user_id: Uuid, username: String, content: String, #[serde(with = "time::serde::rfc3339")] created_at: OffsetDateTime },
     MessageUpdated { server_id: Uuid, channel_id: Uuid, message_id: Uuid, content: String },
     MessageDeleted { server_id: Uuid, channel_id: Uuid, message_id: Uuid },
 }
@@ -23,5 +23,6 @@ pub enum WsEvent {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum ClientMessage {
     Subscribe { server_id: Uuid },
+    Unsubscribe { server_id: Uuid },
     Ping,
 }

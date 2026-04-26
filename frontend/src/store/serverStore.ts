@@ -22,11 +22,19 @@ export const useServerStore = create<ServerState>((set) => ({
     members: [],
     setServers: (servers) => set({ servers }),
     setCurrentServer: (server) => set({ currentServer: server }),
-    addServer: (server) => set((state) => ({ servers: [...state.servers, server] })),
+    addServer: (server) => set((state) =>
+        state.servers.some((s) => s.id === server.id)
+            ? state
+            : { servers: [...state.servers, server] }
+    ),
     removeServer: (serverId) => set((state) => ({ servers: state.servers.filter((s) => s.id !== serverId) })),
     editServer: (server) => set((state) => ({ servers: state.servers.map((s) => s.id === server.id ? server : s) })),
     setMembers: (members) => set({ members }),
-    addMember: (member) => set((state) => ({ members: [...state.members, member] })),
+    addMember: (member) => set((state) =>
+        state.members.some((m) => m.server_id === member.server_id && m.user_id === member.user_id)
+            ? state
+            : { members: [...state.members, member] }
+    ),
     removeMember: (serverId, userId) => set((state) => ({ members: state.members.filter((m) => !(m.server_id === serverId && m.user_id === userId)) })),
     editMember: (serverId, userId, role) => set((state) => ({ members: state.members.map((m) => m.server_id === serverId && m.user_id === userId ? { ...m, role } : m) })),
 }));

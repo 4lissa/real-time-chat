@@ -15,4 +15,5 @@ export type WsEvent =
 
 export type ClientMessage =
     | { type: "subscribe"; server_id: string }
+    | { type: "unsubscribe"; server_id: string }
     | { type: "ping" };

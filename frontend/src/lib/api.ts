@@ -5,11 +5,45 @@ import { CreateChannelRequest, UpdateChannelRequest, ChannelResponse } from "@/t
 import { SendMessageRequest, UpdateMessageRequest, MessageResponse } from "@/types/message";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-let isRefreshing = false;
+
+export class SessionExpiredError extends Error {
+    constructor() { super("Session expired"); this.name = "SessionExpiredError"; }
+}
+
+let refreshPromise: Promise<string> | null = null;
+
+const refreshAccessToken = async (): Promise<string> => {
+    if (refreshPromise) return refreshPromise;
+
+    refreshPromise = (async () => {
+        const refreshToken = getRefreshToken();
+        if (!refreshToken) {
+            clearTokens();
+            throw new SessionExpiredError();
+        }
+        const response = await fetch(`${API_URL}/auth/refresh`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+        if (!response.ok) {
+            clearTokens();
+            throw new SessionExpiredError();
+        }
+        const data: RefreshResponse = await response.json();
+        setTokens(data.access_token, refreshToken);
+        return data.access_token;
+    })().finally(() => {
+        refreshPromise = null;
+    });
+
+    return refreshPromise;
+};
 
 export const apiFetch = async <T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    isRetry: boolean = false,
 ): Promise<T> => {
     const accessToken = getAccessToken();
     const response = await fetch(`${API_URL}${endpoint}`, {
@@ -21,28 +55,9 @@ export const apiFetch = async <T>(
         },
     });
 
-    if (response.status === 401 && !isRefreshing) {
-        isRefreshing = true;
-        const refreshToken = getRefreshToken();
-        if (!refreshToken) {
-            clearTokens();
-            isRefreshing = false;
-            throw new Error("No refresh token");
-        }
-        const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ refresh_token: refreshToken }),
-        });
-        if (!refreshResponse.ok) {
-            clearTokens();
-            isRefreshing = false;
-            throw new Error("Session expired");
-        }
-        const data: RefreshResponse = await refreshResponse.json();
-        setTokens(data.access_token, refreshToken);
-        isRefreshing = false;
-        return apiFetch<T>(endpoint, options);
+    if (response.status === 401 && !isRetry) {
+        await refreshAccessToken();
+        return apiFetch<T>(endpoint, options, true);
     }
 
     if (!response.ok) {

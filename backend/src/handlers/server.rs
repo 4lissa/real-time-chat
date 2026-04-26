@@ -56,6 +56,7 @@ pub async fn delete_server(
 ) -> Result<StatusCode, AppError> {
     server_service::delete_server(&state.pool, server_id, auth_user.user_id).await?;
     state.ws.emit(server_id, WsEvent::ServerDeleted { server_id });
+    state.ws.remove_server(server_id);
     Ok(StatusCode::NO_CONTENT)
 }
 
