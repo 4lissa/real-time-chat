@@ -28,6 +28,7 @@ pub async fn ws_handler( // handler ws = réceptionniste : il gère l'authentifi
 async fn handle_socket(socket: WebSocket, auth_user: AuthUser, state: Arc<AppState>) { // standardiste : chaque client connecté à son propre standardiste, si 100 users connectés, on aura 100 handle_socket qui tournent en parallèle
 
     let user_id = auth_user.user_id;
+    let username = auth_user.username.clone();
     state.ws.connect(user_id); 
 
     let (mut ws_tx, mut ws_rx) = socket.split(); // ligne avec deux directions : on la sépare en deux, une pour écouter les messages du client (écouteur) et l'autre pour envoyer des messages au client (micro)
@@ -109,6 +110,11 @@ async fn handle_socket(socket: WebSocket, auth_user: AuthUser, state: Arc<AppSta
                                 state.ws.emit(server_id, WsEvent::UserOffline { server_id, user_id });
                             }
                         }
+                    }
+
+                    ClientMessage::TypingStart { server_id, channel_id } => { 
+                        if !subscribed_servers.contains(&server_id) { continue; } 
+                        state.ws.emit(server_id, WsEvent::TypingStart { server_id, channel_id, user_id, username: username.clone() });
                     }
 
                     ClientMessage::Ping => { // pour maintenair la connexion et eviter que le client soit déconnecté pour inactivité, le client envoie des ping et le serveur répond par des pong

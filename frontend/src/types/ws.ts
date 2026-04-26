@@ -14,9 +14,11 @@ export type WsEvent =
     | { type: "user_online"; server_id: string; user_id: string }
     | { type: "user_offline"; server_id: string; user_id: string }
     | { type: "presence_snapshot"; server_id: string; user_ids: string[] }
+    | { type: "typing_start"; server_id: string; channel_id: string; user_id: string; username: string }
     | { type: "pong" };
 
 export type ClientMessage =
     | { type: "subscribe"; server_id: string }
     | { type: "unsubscribe"; server_id: string }
+    | { type: "typing_start"; server_id: string; channel_id: string }
     | { type: "ping" };

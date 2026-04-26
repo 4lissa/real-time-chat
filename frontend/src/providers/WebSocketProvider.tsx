@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useServerStore } from "@/store/serverStore";
 import { useChannelStore } from "@/store/channelStore";
@@ -14,6 +14,19 @@ const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 const PING_INTERVAL = 30000;
 const STABLE_CONNECTION_THRESHOLD = 60000;
 const MAX_BACKOFF = 30000;
+const TYPING_PRUNE_INTERVAL = 1000;
+
+interface WebSocketContextValue {
+    sendMessage: (msg: ClientMessage) => void;
+}
+
+const WebSocketContext = createContext<WebSocketContextValue | null>(null);
+
+export const useWebSocket = () => {
+    const ctx = useContext(WebSocketContext);
+    if (!ctx) throw new Error("useWebSocket must be used within WebSocketProvider");
+    return ctx;
+};
 
 export const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
     const router = useRouter();
@@ -25,7 +38,17 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const stableTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const pingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const typingPruneIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const unsubscribeStoreRef = useRef<(() => void) | null>(null);
+
+    const sendMessage = useCallback((msg: ClientMessage) => {
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify(msg));
+        } else {
+            pendingMessagesRef.current.push(msg);
+        }
+    }, []);
 
     useEffect(() => {
         isUnmountingRef.current = false;
@@ -119,7 +142,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                 const { removeServer, editServer, addMember, removeMember, editMember, servers } = useServerStore.getState();
                 const { addChannel, removeChannel, editChannel } = useChannelStore.getState();
                 const { addMessage, removeMessage, editMessage } = useMessageStore.getState();
-                const { setSnapshot, setOnline, setOffline, clearServer } = useRealtimeStore.getState();
+                const { setSnapshot, setOnline, setOffline, clearServer, setTyping } = useRealtimeStore.getState();
 
                 switch (wsEvent.type) {
                     case "pong":
@@ -196,6 +219,9 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                     case "user_offline":
                         setOffline(wsEvent.server_id, wsEvent.user_id);
                         break;
+                    case "typing_start":
+                        setTyping(wsEvent.channel_id, wsEvent.user_id, wsEvent.username);
+                        break;
                 }
             };
 
@@ -223,6 +249,10 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
             syncSubscriptions(state.servers.map((s) => s.id));
         });
 
+        typingPruneIntervalRef.current = setInterval(() => {
+            useRealtimeStore.getState().pruneExpiredTyping();
+        }, TYPING_PRUNE_INTERVAL);
+
         connect();
 
         return () => {
@@ -230,6 +260,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
             if (reconnectTimeoutRef.current) { clearTimeout(reconnectTimeoutRef.current); reconnectTimeoutRef.current = null; }
             if (stableTimeoutRef.current) { clearTimeout(stableTimeoutRef.current); stableTimeoutRef.current = null; }
             if (pingIntervalRef.current) { clearInterval(pingIntervalRef.current); pingIntervalRef.current = null; }
+            if (typingPruneIntervalRef.current) { clearInterval(typingPruneIntervalRef.current); typingPruneIntervalRef.current = null; }
             if (unsubscribeStoreRef.current) unsubscribeStoreRef.current();
             subscribedIdsRef.current.clear();
             pendingMessagesRef.current = [];
@@ -237,5 +268,9 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         };
     }, [router]);
 
-    return <>{children}</>;
+    return (
+        <WebSocketContext.Provider value={{ sendMessage }}>
+            {children}
+        </WebSocketContext.Provider>
+    );
 };

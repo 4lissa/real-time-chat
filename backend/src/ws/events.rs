@@ -20,6 +20,7 @@ pub enum WsEvent {
     UserOnline           { server_id: Uuid, user_id: Uuid },
     UserOffline          { server_id: Uuid, user_id: Uuid },
     PresenceSnapshot     { server_id: Uuid, user_ids: Vec<Uuid> },
+    TypingStart          { server_id: Uuid, channel_id: Uuid, user_id: Uuid, username: String },
 }
 
 #[derive(Debug, Deserialize)]
@@ -27,5 +28,6 @@ pub enum WsEvent {
 pub(crate) enum ClientMessage {
     Subscribe { server_id: Uuid },
     Unsubscribe { server_id: Uuid },
+    TypingStart { server_id: Uuid, channel_id: Uuid },
     Ping,
 }

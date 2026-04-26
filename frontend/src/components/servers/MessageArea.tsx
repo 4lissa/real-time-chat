@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
 import { useMessages } from "@/hooks/useMessages";
+import { useTyping } from "@/hooks/useTyping";
 import { useAuthStore } from "@/store/authStore";
 import { useChannelStore } from "@/store/channelStore";
 import { useServerStore } from "@/store/serverStore";
 import { Pencil, Trash2, Send } from "lucide-react";
 
 export const MessageArea = () => {
+    const params = useParams();
+    const serverId = params.id as string;
     const { currentChannel } = useChannelStore();
     const { messages, listMessages, sendMessage, updateMessage, deleteMessage } = useMessages();
     const { user } = useAuthStore();
     const { members } = useServerStore();
+    const { typingUsers, notifyTyping } = useTyping(serverId, currentChannel?.id);
 
     const [content, setContent] = useState("");
     const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -60,6 +65,13 @@ export const MessageArea = () => {
             console.error(err);
         }
     };
+
+    const typingLabel = (() => {
+        if (typingUsers.length === 0) return null;
+        if (typingUsers.length === 1) return `${typingUsers[0].username} est en train d'écrire...`;
+        if (typingUsers.length === 2) return `${typingUsers[0].username} et ${typingUsers[1].username} sont en train d'écrire...`;
+        return "Plusieurs personnes sont en train d'écrire...";
+    })();
 
     if (!currentChannel) {
         return (
@@ -130,9 +142,9 @@ export const MessageArea = () => {
                                     </div>
                                 ) : (
                                     <div
-                                            className={`px-3 py-2 rounded-2xl text-sm break-words whitespace-pre-wrap ${isOwn
-                                                ? "bg-[#7C65F0]/95 text-white rounded-br-sm"
-                                                : "bg-gray-100 text-gray-600 rounded-bl-sm"
+                                        className={`px-3 py-2 rounded-2xl text-sm break-words whitespace-pre-wrap ${isOwn
+                                            ? "bg-[#7C65F0]/95 text-white rounded-br-sm"
+                                            : "bg-gray-100 text-gray-600 rounded-bl-sm"
                                             }`}
                                     >
                                         {message.content}
@@ -183,11 +195,20 @@ export const MessageArea = () => {
                 <div ref={bottomRef} />
             </div>
 
+            <div className="px-4 pt-1 h-5">
+                {typingLabel && (
+                    <span className="text-xs text-gray-400 italic">{typingLabel}</span>
+                )}
+            </div>
+
             <div className="px-4 py-3 border-t border-gray-100">
                 <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-white focus-within:border-[#7C65F0] transition-colors">
                     <textarea
                         value={content}
-                        onChange={(e) => setContent(e.target.value)}
+                        onChange={(e) => {
+                            setContent(e.target.value);
+                            if (e.target.value.trim().length > 0) notifyTyping();
+                        }}
                         onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
                                 e.preventDefault();
