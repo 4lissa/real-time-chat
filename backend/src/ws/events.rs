@@ -17,6 +17,9 @@ pub enum WsEvent {
     MessageSent          { server_id: Uuid, channel_id: Uuid, message_id: Uuid, user_id: Uuid, username: String, content: String, #[serde(with = "time::serde::rfc3339")] created_at: OffsetDateTime },
     MessageUpdated { server_id: Uuid, channel_id: Uuid, message_id: Uuid, content: String },
     MessageDeleted { server_id: Uuid, channel_id: Uuid, message_id: Uuid },
+    UserOnline           { server_id: Uuid, user_id: Uuid },
+    UserOffline          { server_id: Uuid, user_id: Uuid },
+    PresenceSnapshot     { server_id: Uuid, user_ids: Vec<Uuid> },
 }
 
 #[derive(Debug, Deserialize)]

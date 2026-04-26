@@ -11,6 +11,9 @@ export type WsEvent =
     | { type: "message_sent"; server_id: string; channel_id: string; message_id: string; user_id: string; username: string; content: string; created_at: string }
     | { type: "message_updated"; server_id: string; channel_id: string; message_id: string; content: string }
     | { type: "message_deleted"; server_id: string; channel_id: string; message_id: string }
+    | { type: "user_online"; server_id: string; user_id: string }
+    | { type: "user_offline"; server_id: string; user_id: string }
+    | { type: "presence_snapshot"; server_id: string; user_ids: string[] }
     | { type: "pong" };
 
 export type ClientMessage =
