@@ -143,6 +143,6 @@ Open [http://localhost:3000](http://localhost:3000).
 └─────────────────────────────────────────────────┘
 ```
 
-For detailed architecture documentation, see [`ARCHITECTURE.md`](./ARCHITECTURE.md).  
-For the full API reference, see [`API.md`](./API.md).  
-For WebSocket event documentation, see [`SOCKET_DOC.md`](./SOCKET_DOC.md).
+For detailed architecture documentation, see [`ARCHITECTURE.md`](./docs/ARCHITECTURE.md).  
+For the full API reference, see [`API.md`](./docs/API.md).  
+For WebSocket event documentation, see [`SOCKET_DOC.md`](./docs/SOCKET_DOC.md).
