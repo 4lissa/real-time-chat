@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useServerStore } from "@/store/serverStore";
 import { useChannelStore } from "@/store/channelStore";
 import { useMessageStore } from "@/store/messageStore";
+import { useRealtimeStore } from "@/store/realtimeStore";
 import { getAccessToken } from "@/lib/auth";
 import { getMe, SessionExpiredError } from "@/lib/api";
 import { WsEvent, ClientMessage } from "@/types/ws";
@@ -62,6 +63,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                 if (!target.has(id)) {
                     sendWhenReady({ type: "unsubscribe", server_id: id });
                     current.delete(id);
+                    useRealtimeStore.getState().clearServer(id);
                 }
             }
         };
@@ -117,12 +119,14 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                 const { removeServer, editServer, addMember, removeMember, editMember, servers } = useServerStore.getState();
                 const { addChannel, removeChannel, editChannel } = useChannelStore.getState();
                 const { addMessage, removeMessage, editMessage } = useMessageStore.getState();
+                const { setSnapshot, setOnline, setOffline, clearServer } = useRealtimeStore.getState();
 
                 switch (wsEvent.type) {
                     case "pong":
                         break;
                     case "server_deleted":
                         subscribedIdsRef.current.delete(wsEvent.server_id);
+                        clearServer(wsEvent.server_id);
                         removeServer(wsEvent.server_id);
                         break;
                     case "server_updated": {
@@ -143,6 +147,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                         break;
                     case "member_left":
                         removeMember(wsEvent.server_id, wsEvent.user_id);
+                        setOffline(wsEvent.server_id, wsEvent.user_id);
                         break;
                     case "role_updated":
                         editMember(wsEvent.server_id, wsEvent.user_id, wsEvent.role as "owner" | "admin" | "member");
@@ -181,6 +186,15 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                         break;
                     case "message_deleted":
                         removeMessage(wsEvent.message_id);
+                        break;
+                    case "presence_snapshot":
+                        setSnapshot(wsEvent.server_id, wsEvent.user_ids);
+                        break;
+                    case "user_online":
+                        setOnline(wsEvent.server_id, wsEvent.user_id);
+                        break;
+                    case "user_offline":
+                        setOffline(wsEvent.server_id, wsEvent.user_id);
                         break;
                 }
             };

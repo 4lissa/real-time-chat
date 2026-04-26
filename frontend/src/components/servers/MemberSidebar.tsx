@@ -1,7 +1,9 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { useServerStore } from "@/store/serverStore";
-import { MemberRole } from "@/types/server";
+import { useRealtimeStore } from "@/store/realtimeStore";
+import { MemberRole, MemberDetailResponse } from "@/types/server";
 
 const RoleBadge = ({ role }: { role: MemberRole }) => {
     if (role === "member") return null;
@@ -16,7 +18,17 @@ const RoleBadge = ({ role }: { role: MemberRole }) => {
 };
 
 export const MemberSidebar = () => {
+    const params = useParams();
+    const serverId = params.id as string;
     const { members } = useServerStore();
+    const onlineSet = useRealtimeStore((state) => state.online.get(serverId));
+
+    const sortedMembers = [...members].sort((a: MemberDetailResponse, b: MemberDetailResponse) => {
+        const aOnline = onlineSet?.has(a.user_id) ?? false;
+        const bOnline = onlineSet?.has(b.user_id) ?? false;
+        if (aOnline !== bOnline) return aOnline ? -1 : 1;
+        return a.username.localeCompare(b.username);
+    });
 
     return (
         <div className="flex flex-col w-60 h-screen bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff] border-l border-white/40">
@@ -26,20 +38,28 @@ export const MemberSidebar = () => {
                 </h2>
             </div>
             <div className="flex flex-col px-2 py-3 gap-1 overflow-y-auto">
-                {members.map((member) => (
-                    <div
-                        key={member.user_id}
-                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/40 transition-colors"
-                    >
-                        <div className="w-8 h-8 rounded-full bg-[#7C65F0]/20 flex items-center justify-center text-[#7C65F0] font-bold text-xs flex-shrink-0">
-                            {member.username[0].toUpperCase()}
+                {sortedMembers.map((member) => {
+                    const isOnline = onlineSet?.has(member.user_id) ?? false;
+                    return (
+                        <div
+                            key={member.user_id}
+                            className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/40 transition-colors"
+                        >
+                            <div className="relative flex-shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-[#7C65F0]/20 flex items-center justify-center text-[#7C65F0] font-bold text-xs">
+                                    {member.username[0].toUpperCase()}
+                                </div>
+                                {isOnline && (
+                                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-[#e8e4ff]" />
+                                )}
+                            </div>
+                            <span className="text-sm text-gray-600 truncate flex-1">
+                                {member.username}
+                            </span>
+                            <RoleBadge role={member.role} />
                         </div>
-                        <span className="text-sm text-gray-600 truncate flex-1">
-                            {member.username}
-                        </span>
-                        <RoleBadge role={member.role} />
-                    </div>
-                ))}
+                    );
+                })}
             </div>
         </div>
     );
