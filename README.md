@@ -1,6 +1,6 @@
 # instanT chat — Real Time Chat Application
 
-A Discord-like real-time chat application who support multi-server, multi-channel messaging with live presence, typing indicators, and full role-based permissions.
+A Discord-like real-time chat application that supports multi-server, multi-channel messaging with live presence, typing indicators, and full role-based permissions.
 
 ---
 
