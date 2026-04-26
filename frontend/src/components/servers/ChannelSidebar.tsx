@@ -71,15 +71,13 @@ export const ChannelSidebar = ({ serverId }: { serverId: string }) => {
                 <h2 className="font-semibold text-gray-700 truncate">
                     {currentServer?.name ?? "Serveur"}
                 </h2>
-                {canManage && (
-                    <button
-                        onClick={() => router.push(`/servers/${serverId}/settings`)}
-                        title="Paramètres"
-                        className="text-gray-400 hover:text-[#7C65F0] transition-colors"
-                    >
-                        <Settings size={16} />
-                    </button>
-                )}
+                <button
+                    onClick={() => router.push(`/servers/${serverId}/settings`)}
+                    title="Paramètres"
+                    className="text-gray-400 hover:text-[#7C65F0] transition-colors"
+                >
+                    <Settings size={16} />
+                </button>
             </div>
 
             <div className="flex flex-col px-2 py-3 gap-1">
@@ -173,8 +171,8 @@ export const ChannelSidebar = ({ serverId }: { serverId: string }) => {
                             <button
                                 onClick={() => setCurrentChannel(channel)}
                                 className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors w-full ${currentChannel?.id === channel.id
-                                        ? "bg-[#7C65F0]/20 text-[#7C65F0]"
-                                        : "text-gray-600 hover:bg-white/40"
+                                    ? "bg-[#7C65F0]/20 text-[#7C65F0]"
+                                    : "text-gray-600 hover:bg-white/40"
                                     }`}
                             >
                                 <span className="text-gray-400">#</span>

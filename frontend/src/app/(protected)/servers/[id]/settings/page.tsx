@@ -12,7 +12,7 @@ export default function ServerSettingsPage() {
     const params = useParams();
     const router = useRouter();
     const serverId = params.id as string;
-    const { getServer, listMembers, updateServer, deleteServer, createInvitation, updateMember, transferOwnership } = useServers();
+    const { getServer, updateServer, deleteServer, createInvitation, leaveServer, listMembers, updateMember, transferOwnership } = useServers();
     const { currentServer, members } = useServerStore();
     const { user } = useAuthStore();
     const [invitationCode, setInvitationCode] = useState<string | null>(null);
@@ -71,6 +71,15 @@ export default function ServerSettingsPage() {
             router.push("/dm");
         } catch (err) {
             console.error("Delete error:", err);
+        }
+    };
+
+    const handleLeaveServer = async () => {
+        try {
+            await leaveServer(serverId);
+            router.push("/dm");
+        } catch (err) {
+            console.error("Leave error:", err);
         }
     };
 
@@ -194,15 +203,24 @@ export default function ServerSettingsPage() {
                     </div>
                 )}
 
-                {myRole === "owner" && (
-                    <div className="bg-red-50 border border-red-100 rounded-2xl p-6 flex flex-col gap-4">
-                        <h2 className="font-semibold text-red-500 text-center">Zone dangereuse</h2>
-                        <p className="text-sm text-gray-400 text-center">Cette action est irréversible</p>
-                        <Button variant="danger" onClick={handleDeleteServer}>
-                            Supprimer le serveur
-                        </Button>
-                    </div>
-                )}
+                <div className="bg-red-50 border border-red-100 rounded-2xl p-6 flex flex-col gap-4">
+                    <h2 className="font-semibold text-red-500 text-center">Zone dangereuse</h2>
+                    {myRole === "owner" ? (
+                        <>
+                            <p className="text-sm text-gray-400 text-center">Cette action est irréversible</p>
+                            <Button variant="danger" onClick={handleDeleteServer}>
+                                Supprimer le serveur
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <p className="text-sm text-gray-400 text-center">Vous perdrez l'accès aux channels et messages de ce serveur</p>
+                            <Button variant="danger" onClick={handleLeaveServer}>
+                                Quitter le serveur
+                            </Button>
+                        </>
+                    )}
+                </div>
 
             </div>
         </div>
