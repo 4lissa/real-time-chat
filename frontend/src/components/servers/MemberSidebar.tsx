@@ -30,36 +30,75 @@ export const MemberSidebar = () => {
         return a.username.localeCompare(b.username);
     });
 
+    const onlineMembers = sortedMembers.filter((m) => onlineSet?.has(m.user_id));
+    const offlineMembers = sortedMembers.filter((m) => !onlineSet?.has(m.user_id));
+
     return (
-        <div className="flex flex-col w-60 h-screen bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff] border-l border-white/40">
+        <div className="flex flex-col w-60 h-full bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff] border-l border-white/40">
             <div className="px-4 py-4 border-b border-white/30">
-                <h2 className="font-semibold text-gray-700">
+                <h2 className="font-semibold text-gray-700 text-center">
                     Membres · {members.length}
                 </h2>
             </div>
-            <div className="flex flex-col px-2 py-3 gap-1 overflow-y-auto">
-                {sortedMembers.map((member) => {
-                    const isOnline = onlineSet?.has(member.user_id) ?? false;
-                    return (
-                        <div
-                            key={member.user_id}
-                            className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/40 transition-colors"
-                        >
-                            <div className="relative flex-shrink-0">
-                                <div className="w-8 h-8 rounded-full bg-[#7C65F0]/20 flex items-center justify-center text-[#7C65F0] font-bold text-xs">
-                                    {member.username[0].toUpperCase()}
+
+            <div className="flex flex-col px-2 py-3 gap-2 overflow-y-auto">
+
+                {onlineMembers.length > 0 && (
+                    <>
+                        <span className="text-xs font-semibold text-gray-400 uppercase px-2">
+                            En ligne — {onlineMembers.length}
+                        </span>
+
+                        {onlineMembers.map((member) => {
+                            const isOnline = true;
+                            return (
+                                <div
+                                    key={member.user_id}
+                                    className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/40 transition-colors"
+                                >
+                                    <div className="relative flex-shrink-0">
+                                        <div className="w-8 h-8 rounded-full bg-[#7C65F0]/20 flex items-center justify-center text-[#7C65F0] font-bold text-xs">
+                                            {member.username[0].toUpperCase()}
+                                        </div>
+                                        {isOnline && (
+                                            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-[#e8e4ff]" />
+                                        )}
+                                    </div>
+                                    <span className="text-sm text-gray-600 truncate flex-1">
+                                        {member.username}
+                                    </span>
+                                    <RoleBadge role={member.role} />
                                 </div>
-                                {isOnline && (
-                                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-[#e8e4ff]" />
-                                )}
+                            );
+                        })}
+                    </>
+                )}
+
+                {offlineMembers.length > 0 && (
+                    <>
+                        <span className="text-xs font-semibold text-gray-400 uppercase px-2 mt-2">
+                            Hors ligne — {offlineMembers.length}
+                        </span>
+
+                        {offlineMembers.map((member) => (
+                            <div
+                                key={member.user_id}
+                                className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/40 transition-colors"
+                            >
+                                <div className="relative flex-shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-[#7C65F0]/20 flex items-center justify-center text-[#7C65F0] font-bold text-xs opacity-60">
+                                        {member.username[0].toUpperCase()}
+                                    </div>
+                                </div>
+                                <span className="text-sm text-gray-400 truncate flex-1">
+                                    {member.username}
+                                </span>
+                                <RoleBadge role={member.role} />
                             </div>
-                            <span className="text-sm text-gray-600 truncate flex-1">
-                                {member.username}
-                            </span>
-                            <RoleBadge role={member.role} />
-                        </div>
-                    );
-                })}
+                        ))}
+                    </>
+                )}
+
             </div>
         </div>
     );

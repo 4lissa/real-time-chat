@@ -7,6 +7,7 @@ import { useServerStore } from "@/store/serverStore";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Copy, Check } from "lucide-react"; 
 
 export default function ServerSettingsPage() {
     const params = useParams();
@@ -17,10 +18,10 @@ export default function ServerSettingsPage() {
     const { user } = useAuthStore();
     const [invitationCode, setInvitationCode] = useState<string | null>(null);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [copied, setCopied] = useState(false);
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [success, setSuccess] = useState(false);
-
     const myRole = members.find((m) => m.user_id === user?.id)?.role;
 
     useEffect(() => {
@@ -51,6 +52,13 @@ export default function ServerSettingsPage() {
             setInvitationCode(invitation.code);
         } catch { }
         setIsGenerating(false);
+    };
+
+    const handleCopy = async () => {
+        if (!invitationCode) return;
+        await navigator.clipboard.writeText(invitationCode);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1200);
     };
 
     const handleUpdateMember = async (userId: string, role: "admin" | "member") => {
@@ -87,10 +95,10 @@ export default function ServerSettingsPage() {
         <div className="flex min-h-screen bg-white">
             <div className="w-full max-w-2xl mx-auto py-12 px-8 flex flex-col gap-8">
 
-                <div className="flex items-center gap-4">
+                <div className="relative flex items-center justify-center">
                     <button
                         onClick={() => router.push(`/servers/${serverId}`)}
-                        className="text-gray-400 hover:text-[#7C65F0] transition-colors text-sm"
+                        className="absolute left-0 text-gray-400 hover:text-[#7C65F0] transition-colors text-sm"
                     >
                         ← Retour
                     </button>
@@ -120,13 +128,12 @@ export default function ServerSettingsPage() {
                                     className="px-4 py-2 rounded-lg bg-white/50 backdrop-blur-sm border border-white/60 text-gray-700 focus:outline-none focus:border-[#7C65F0]/50 focus:bg-white/70 transition-all shadow-sm resize-none"
                                 />
                             </div>
-                            {success && (
-                                <div className="bg-green-400/10 border border-green-400/30 text-green-600 px-4 py-2 rounded-lg text-sm text-center">
-                                    Modifications enregistrées ✓
-                                </div>
-                            )}
-                            <Button type="submit" className="w-full">
-                                Enregistrer
+                            <Button
+                                type="submit"
+                                className="w-full flex items-center justify-center gap-2"
+                            >
+                                {success && <Check className="w-4 h-4 animate-scale-in" />}
+                                {success ? "Enregistré" : "Enregistrer"}
                             </Button>
                         </form>
                     </div>
@@ -135,6 +142,23 @@ export default function ServerSettingsPage() {
                 {(myRole === "owner" || myRole === "admin") && (
                     <div className="bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff] rounded-2xl p-6 flex flex-col gap-4">
                         <h2 className="font-semibold text-gray-700 text-center">Inviter sur le serveur</h2>
+                        {invitationCode && (
+                            <div className="flex items-center justify-center gap-2 bg-white/50 rounded-lg px-4 py-3">
+                                <span className="font-mono text-[#7C65F0] font-bold tracking-widest text-lg text-center">
+                                    {invitationCode}
+                                </span>
+                                <button
+                                    onClick={handleCopy}
+                                    className="transition"
+                                >
+                                    {copied ? (
+                                        <Check className="w-4 h-4 text-gray-400 animate-scale-in" />
+                                    ) : (
+                                        <Copy className="w-4 h-4 text-gray-400 hover:text-[#7C65F0]" />
+                                    )}
+                                </button>
+                            </div>
+                        )}
                         <Button
                             variant="secondary"
                             onClick={handleGenerateInvitation}
@@ -142,19 +166,6 @@ export default function ServerSettingsPage() {
                         >
                             Générer un code d'invitation
                         </Button>
-                        {invitationCode && (
-                            <div className="flex items-center gap-3 bg-white/50 rounded-lg px-4 py-3">
-                                <span className="font-mono text-[#7C65F0] font-bold tracking-widest text-lg">
-                                    {invitationCode}
-                                </span>
-                                <button
-                                    onClick={() => navigator.clipboard.writeText(invitationCode)}
-                                    className="text-xs text-gray-400 hover:text-[#7C65F0] transition-colors ml-auto"
-                                >
-                                    Copier
-                                </button>
-                            </div>
-                        )}
                     </div>
                 )}
 

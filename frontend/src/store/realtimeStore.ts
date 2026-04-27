@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-const TYPING_TTL_MS = 5000;
+const TYPING_TTL_MS = 1500;
 
 interface TypingEntry {
     username: string;

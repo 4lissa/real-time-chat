@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
 
 interface AppTopbarProps {
     title: string;
@@ -13,7 +13,6 @@ interface AppTopbarProps {
 export const AppTopbar = ({
     title,
     showLeft,
-    showRight,
     onToggleLeft,
     onToggleRight,
 }: AppTopbarProps) => {
@@ -36,10 +35,10 @@ export const AppTopbar = ({
             {onToggleRight && (
                 <button
                     onClick={onToggleRight}
-                    className="text-gray-500 hover:text-[#7C65F0] transition-colors"
-                    title={showRight ? "Masquer" : "Afficher"}
+                    className="text-gray-500 hover:text-[#7C65F0] active:scale-95 transition-all"
+                    title="Afficher les membres"
                 >
-                    {showRight ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}
+                    <Users size={20} />
                 </button>
             )}
         </div>

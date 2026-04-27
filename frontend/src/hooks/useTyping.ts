@@ -3,7 +3,7 @@ import { useRealtimeStore } from "@/store/realtimeStore";
 import { useAuthStore } from "@/store/authStore";
 import { useWebSocket } from "@/providers/WebSocketProvider";
 
-const TYPING_THROTTLE_MS = 3000;
+const TYPING_THROTTLE_MS = 500;
 
 export const useTyping = (serverId: string | undefined, channelId: string | undefined) => {
     const { user } = useAuthStore();

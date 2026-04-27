@@ -66,15 +66,16 @@ export const ChannelSidebar = ({ serverId }: { serverId: string }) => {
     };
 
     return (
-        <div className="flex flex-col w-60 h-screen bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff] border-r border-white/40">
-            <div className="flex items-center justify-between px-4 py-4 border-b border-white/30">
+        <div className="flex flex-col w-60 h-full bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff] border-r border-white/40">
+            
+            <div className="relative flex items-center justify-center px-4 py-4 border-b border-white/30">
                 <h2 className="font-semibold text-gray-700 truncate">
                     {currentServer?.name ?? "Serveur"}
                 </h2>
                 <button
                     onClick={() => router.push(`/servers/${serverId}/settings`)}
                     title="Paramètres"
-                    className="text-gray-400 hover:text-[#7C65F0] transition-colors"
+                    className="absolute right-4 text-gray-400 hover:text-[#7C65F0] transition-colors"
                 >
                     <Settings size={16} />
                 </button>
@@ -208,7 +209,9 @@ export const ChannelSidebar = ({ serverId }: { serverId: string }) => {
                         )}
                     </div>
                 ))}
+
             </div>
+            
         </div>
     );
 };
