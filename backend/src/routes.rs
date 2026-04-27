@@ -4,7 +4,7 @@ use std::sync::Arc;
 use tower_http::cors::{CorsLayer, Any};
 use crate::AppState;
 use crate::handlers::auth::{signup, login, logout, refresh, me};
-use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server, leave_server, list_members, update_member, transfer_ownership};
+use crate::handlers::server::{create_server, list_servers, get_server, update_server, delete_server, create_invitation, join_server, leave_server, list_members, update_member, transfer_ownership, kick_member};
 use crate::handlers::channel::{create_channel, list_channels, get_channel, update_channel, delete_channel};
 use crate::handlers::message::{send_message, list_messages, update_message, delete_message};
 use crate::middleware::auth::require_auth;
@@ -36,7 +36,7 @@ pub fn create_router(state: Arc<AppState>) -> Router {
         .route("/servers/join", post(join_server))
         .route("/servers/:server_id/leave", delete(leave_server))
         .route("/servers/:server_id/members", get(list_members))
-        .route("/servers/:server_id/members/:user_id", put(update_member))
+        .route("/servers/:server_id/members/:user_id", put(update_member).delete(kick_member))
         .route("/servers/:server_id/transfer/:user_id", post(transfer_ownership))
         .route("/servers/:server_id/channels", post(create_channel).get(list_channels))
         .route("/channels/:channel_id", get(get_channel).put(update_channel).delete(delete_channel))

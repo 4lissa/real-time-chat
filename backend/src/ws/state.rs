@@ -39,7 +39,7 @@ impl WsState {
             .clone()
     }
 
-    pub(super) fn emit_to_user(&self, user_id: Uuid, event: WsEvent) { // appelé depuis les handlers après une action ciblée sur un user : on récupère le haut-parleur du user (s'il existe, sinon on ne fait rien) et on lui envoie l'event ciblé pour que tous ses onglets reçoivent l'info
+    pub fn emit_to_user(&self, user_id: Uuid, event: WsEvent) { // appelé depuis les handlers après une action ciblée sur un user : on récupère le haut-parleur du user (s'il existe, sinon on ne fait rien) et on lui envoie l'event ciblé pour que tous ses onglets reçoivent l'info
         if let Some(tx) = self.user_channels.get(&user_id) {
             let _ = tx.send(event);
         }

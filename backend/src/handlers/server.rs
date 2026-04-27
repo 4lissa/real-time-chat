@@ -118,3 +118,14 @@ pub async fn transfer_ownership(
     state.ws.emit(server_id, WsEvent::OwnershipTransferred { server_id, new_owner_id: target_user_id, old_owner_id: auth_user.user_id });
     Ok(Json(response))
 }
+
+pub async fn kick_member(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path((server_id, target_user_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, AppError> {
+    server_service::kick_member(&state.pool, server_id, auth_user.user_id, target_user_id).await?;
+    state.ws.emit(server_id, WsEvent::MemberLeft { server_id, user_id: target_user_id });
+    state.ws.emit_to_user(target_user_id, WsEvent::Kicked { server_id });
+    Ok(StatusCode::NO_CONTENT)
+}

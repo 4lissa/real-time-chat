@@ -21,6 +21,7 @@ pub enum WsEvent {
     UserOffline          { server_id: Uuid, user_id: Uuid },
     PresenceSnapshot     { server_id: Uuid, user_ids: Vec<Uuid> },
     TypingStart          { server_id: Uuid, channel_id: Uuid, user_id: Uuid, username: String },
+    Kicked               { server_id: Uuid },
 }
 
 #[derive(Debug, Deserialize)]

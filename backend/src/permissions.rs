@@ -31,3 +31,7 @@ pub fn can_manage_channels(role: &ServerRole) -> bool {
 pub fn can_delete_message(role: &ServerRole) -> bool {
     matches!(role, ServerRole::Admin | ServerRole::Owner)
 }
+
+pub fn can_kick(role: &ServerRole) -> bool {
+    matches!(role, ServerRole::Admin | ServerRole::Owner)
+}

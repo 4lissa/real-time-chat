@@ -327,6 +327,45 @@ pub async fn transfer_ownership(
     })
 }
 
+// Kick member
+
+pub async fn kick_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    actor_id: Uuid,
+    target_id: Uuid,
+) -> Result<(), AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    if actor_id == target_id {
+        return Err(AppError::BadRequest("You cannot kick yourself".to_string()));
+    }
+
+    let actor = server_repo::get_member(pool, server_id, actor_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_kick(&actor.role) {
+        return Err(AppError::Forbidden("Only admins and owners can kick members".to_string()));
+    }
+
+    let target = server_repo::get_member(pool, server_id, target_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Target member not found".to_string()))?;
+
+    if target.role == ServerRole::Owner {
+        return Err(AppError::Forbidden("Cannot kick the owner".to_string()));
+    }
+
+    if target.role == ServerRole::Admin && actor.role != ServerRole::Owner {
+        return Err(AppError::Forbidden("Only the owner can kick an admin".to_string()));
+    }
+
+    server_repo::remove_member(pool, server_id, target_id).await
+}
+
 // Tests unitaires
 
 #[cfg(test)]
