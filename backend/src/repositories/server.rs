@@ -312,3 +312,35 @@ pub async fn get_active_ban(
     .await
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn find_bans(
+    pool: &PgPool,
+    server_id: Uuid,
+) -> Result<Vec<(Ban, String)>, AppError> {
+    sqlx::query!(
+        r#"
+        SELECT b.id, b.server_id, b.user_id, b.banned_by, b.reason, b.expires_at, b.created_at, u.username
+        FROM server_bans b
+        INNER JOIN users u ON u.id = b.user_id
+        WHERE b.server_id = $1
+        AND (b.expires_at IS NULL OR b.expires_at > NOW())
+        ORDER BY b.created_at DESC
+        "#,
+        server_id,
+    )
+    .fetch_all(pool)
+    .await
+    .map(|rows| rows.into_iter().map(|r| (
+        Ban {
+            id: r.id,
+            server_id: r.server_id,
+            user_id: r.user_id,
+            banned_by: r.banned_by,
+            reason: r.reason,
+            expires_at: r.expires_at,
+            created_at: r.created_at,
+        },
+        r.username,
+    )).collect())
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}

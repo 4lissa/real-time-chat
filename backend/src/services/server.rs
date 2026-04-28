@@ -441,6 +441,35 @@ pub async fn ban_member(
     })
 }
 
+pub async fn list_bans(
+    pool: &PgPool,
+    server_id: Uuid,
+    actor_id: Uuid,
+) -> Result<Vec<BanResponse>, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let actor = server_repo::get_member(pool, server_id, actor_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_kick(&actor.role) {
+        return Err(AppError::Forbidden("Only admins and owners can view bans".to_string()));
+    }
+
+    let bans = server_repo::find_bans(pool, server_id).await?;
+
+    Ok(bans.into_iter().map(|(ban, username)| BanResponse {
+        server_id: ban.server_id,
+        user_id: ban.user_id,
+        username,
+        reason: ban.reason,
+        expires_at: ban.expires_at,
+        created_at: ban.created_at,
+    }).collect())
+}
+
 // Tests unitaires
 
 #[cfg(test)]

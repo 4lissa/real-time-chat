@@ -141,3 +141,12 @@ pub async fn ban_member(
     state.ws.emit_to_user(target_user_id, WsEvent::Banned { server_id });
     Ok((StatusCode::CREATED, Json(response)))
 }
+
+pub async fn list_bans(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path(server_id): Path<Uuid>,
+) -> Result<Json<Vec<BanResponse>>, AppError> {
+    let bans = server_service::list_bans(&state.pool, server_id, auth_user.user_id).await?;
+    Ok(Json(bans))
+}
