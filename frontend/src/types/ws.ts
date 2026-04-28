@@ -4,6 +4,7 @@ export type WsEvent =
     | { type: "member_joined"; server_id: string; user_id: string; username: string; role: string; joined_at: string }
     | { type: "member_left"; server_id: string; user_id: string }
     | { type: "kicked"; server_id: string }
+    | { type: "banned"; server_id: string }
     | { type: "role_updated"; server_id: string; user_id: string; role: string }
     | { type: "ownership_transferred"; server_id: string; new_owner_id: string; old_owner_id: string }
     | { type: "channel_created"; server_id: string; channel_id: string; name: string }

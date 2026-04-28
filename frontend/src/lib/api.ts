@@ -145,6 +145,12 @@ export const transferOwnership = (serverId: string, userId: string): Promise<voi
 export const kickMember = (serverId: string, userId: string): Promise<void> =>
     apiFetch<void>(`/servers/${serverId}/members/${userId}`, { method: "DELETE" });
 
+export const banMember = (serverId: string, userId: string, reason?: string, durationDays?: number): Promise<void> =>
+    apiFetch<void>(`/servers/${serverId}/members/${userId}/ban`, {
+        method: "POST",
+        body: JSON.stringify({ reason: reason ?? null, duration_days: durationDays ?? null }),
+    });
+
 // Channel fetch
 
 export const createChannel = (serverId: string, req: CreateChannelRequest): Promise<ChannelResponse> =>

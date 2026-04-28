@@ -178,6 +178,12 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                         removeServer(wsEvent.server_id);
                         router.push("/dm");
                         break;
+                    case "banned":
+                        subscribedIdsRef.current.delete(wsEvent.server_id);
+                        clearServer(wsEvent.server_id);
+                        removeServer(wsEvent.server_id);
+                        router.push("/dm");
+                        break;
                     case "role_updated":
                         editMember(wsEvent.server_id, wsEvent.user_id, wsEvent.role as "owner" | "admin" | "member");
                         break;

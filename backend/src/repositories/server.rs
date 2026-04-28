@@ -3,7 +3,7 @@ use uuid::Uuid;
 use time::OffsetDateTime;
 
 use crate::errors::AppError;
-use crate::models::server::{ServerRole, Server, ServerMember, Invitation};
+use crate::models::server::{ServerRole, Server, ServerMember, Invitation, Ban};
 
 pub async fn create(
     pool: &PgPool,
