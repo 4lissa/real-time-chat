@@ -28,6 +28,12 @@ pub struct UpdateMemberRequest {
     pub role: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct BanMemberRequest {
+    pub reason: Option<String>,
+    pub duration_days: Option<u32>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ServerResponse {
     pub id: Uuid,
@@ -71,4 +77,16 @@ pub struct MemberDetailResponse {
     pub role: String,
     #[serde(with = "rfc3339")]
     pub joined_at: OffsetDateTime,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BanResponse {
+    pub server_id: Uuid,
+    pub user_id: Uuid,
+    pub username: String,
+    pub reason: Option<String>,
+    #[serde(with = "rfc3339::option")]
+    pub expires_at: Option<OffsetDateTime>,
+    #[serde(with = "rfc3339")]
+    pub created_at: OffsetDateTime,
 }

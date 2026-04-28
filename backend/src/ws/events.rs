@@ -10,6 +10,7 @@ pub enum WsEvent {
     MemberJoined { server_id: Uuid, user_id: Uuid, username: String, role: String, #[serde(with = "time::serde::rfc3339")] joined_at: OffsetDateTime },
     MemberLeft   { server_id: Uuid, user_id: Uuid },
     Kicked               { server_id: Uuid },
+    Banned               { server_id: Uuid },
     RoleUpdated  { server_id: Uuid, user_id: Uuid, role: String },
     OwnershipTransferred { server_id: Uuid, new_owner_id: Uuid, old_owner_id: Uuid },
     ChannelCreated       { server_id: Uuid, channel_id: Uuid, name: String },

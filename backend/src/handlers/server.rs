@@ -4,7 +4,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::AppState;
-use crate::dto::server::{CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, BanMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse, BanResponse};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::services::server as server_service;
@@ -128,4 +128,16 @@ pub async fn kick_member(
     state.ws.emit(server_id, WsEvent::MemberLeft { server_id, user_id: target_user_id });
     state.ws.emit_to_user(target_user_id, WsEvent::Kicked { server_id });
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn ban_member(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path((server_id, target_user_id)): Path<(Uuid, Uuid)>,
+    Json(dto): Json<BanMemberRequest>,
+) -> Result<(StatusCode, Json<BanResponse>), AppError> {
+    let response = server_service::ban_member( &state.pool, server_id, auth_user.user_id, target_user_id, dto.reason, dto.duration_days).await?;
+    state.ws.emit(server_id, WsEvent::MemberLeft { server_id, user_id: target_user_id });
+    state.ws.emit_to_user(target_user_id, WsEvent::Banned { server_id });
+    Ok((StatusCode::CREATED, Json(response)))
 }

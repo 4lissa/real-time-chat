@@ -34,3 +34,14 @@ pub struct Invitation {
     pub created_at: OffsetDateTime,
     pub expires_at: OffsetDateTime,
 }
+
+#[derive(Debug, sqlx::FromRow)]
+pub struct Ban {
+    pub id: Uuid,
+    pub server_id: Uuid,
+    pub user_id: Uuid,
+    pub banned_by: Uuid,
+    pub reason: Option<String>,
+    pub expires_at: Option<OffsetDateTime>,
+    pub created_at: OffsetDateTime,
+}

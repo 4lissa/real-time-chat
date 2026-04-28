@@ -2,7 +2,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 use time::OffsetDateTime;
 
-use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse};
+use crate::dto::server::{CreateServerRequest, UpdateServerRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse, BanResponse};
 use crate::errors::AppError;
 use crate::models::server::ServerRole;
 use crate::repositories::server as server_repo;
@@ -165,6 +165,10 @@ pub async fn join_server(
 
     if server_repo::get_member(pool, server_id, user_id).await?.is_some() {
         return Err(AppError::Conflict("Already a member of this server".to_string()));
+    }
+
+    if server_repo::get_active_ban(pool, server_id, user_id).await?.is_some() {
+        return Err(AppError::Forbidden("You are banned from this server".to_string()));
     }
 
     server_repo::add_member(pool, server_id, user_id, &ServerRole::Member).await?;
@@ -364,6 +368,77 @@ pub async fn kick_member(
     }
 
     server_repo::remove_member(pool, server_id, target_id).await
+}
+
+// Ban member
+
+pub async fn ban_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    actor_id: Uuid,
+    target_id: Uuid,
+    reason: Option<String>,
+    duration_days: Option<u32>,
+) -> Result<BanResponse, AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    if actor_id == target_id {
+        return Err(AppError::BadRequest("You cannot ban yourself".to_string()));
+    }
+
+    let actor = server_repo::get_member(pool, server_id, actor_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_kick(&actor.role) {
+        return Err(AppError::Forbidden("Only admins and owners can ban members".to_string()));
+    }
+
+    let target = server_repo::get_member(pool, server_id, target_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Target member not found".to_string()))?;
+
+    if target.role == ServerRole::Owner {
+        return Err(AppError::Forbidden("Cannot ban the owner".to_string()));
+    }
+
+    if target.role == ServerRole::Admin && actor.role != ServerRole::Owner {
+        return Err(AppError::Forbidden("Only the owner can ban an admin".to_string()));
+    }
+
+    if server_repo::get_active_ban(pool, server_id, target_id).await?.is_some() {
+        return Err(AppError::Conflict("This member is already banned".to_string()));
+    }
+
+    let expires_at = duration_days
+        .map(|d| OffsetDateTime::now_utc() + time::Duration::days(d as i64));
+
+    let ban = server_repo::ban_member(
+        pool,
+        server_id,
+        target_id,
+        actor_id,
+        reason.as_deref(),
+        expires_at,
+    ).await?;
+
+    let username = sqlx::query_scalar!("SELECT username FROM users WHERE id = $1", target_id)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| AppError::InternalError(e.to_string()))?;
+
+    server_repo::remove_member(pool, server_id, target_id).await?;
+
+    Ok(BanResponse {
+        server_id: ban.server_id,
+        user_id: ban.user_id,
+        username,
+        reason: ban.reason,
+        expires_at: ban.expires_at,
+        created_at: ban.created_at,
+    })
 }
 
 // Tests unitaires

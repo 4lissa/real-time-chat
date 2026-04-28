@@ -264,3 +264,51 @@ pub async fn update_member(
     .map_err(|e| AppError::InternalError(e.to_string()))?;
     Ok(())
 }
+
+pub async fn ban_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+    banned_by: Uuid,
+    reason: Option<&str>,
+    expires_at: Option<OffsetDateTime>,
+) -> Result<Ban, AppError> {
+    sqlx::query_as!(
+        Ban,
+        r#"
+        INSERT INTO server_bans (id, server_id, user_id, banned_by, reason, expires_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id, server_id, user_id, banned_by, reason, expires_at, created_at
+        "#,
+        Uuid::new_v4(),
+        server_id,
+        user_id,
+        banned_by,
+        reason,
+        expires_at,
+    )
+    .fetch_one(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}
+
+pub async fn get_active_ban(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<Option<Ban>, AppError> {
+    sqlx::query_as!(
+        Ban,
+        r#"
+        SELECT id, server_id, user_id, banned_by, reason, expires_at, created_at
+        FROM server_bans
+        WHERE server_id = $1 AND user_id = $2
+        AND (expires_at IS NULL OR expires_at > NOW())
+        "#,
+        server_id,
+        user_id,
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))
+}
