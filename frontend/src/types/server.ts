@@ -52,3 +52,12 @@ export interface MemberDetailResponse {
     role: MemberRole;
     joined_at: string;
 }
+
+export interface BanResponse {
+    server_id: string;
+    user_id: string;
+    username: string;
+    reason: string | null;
+    expires_at: string | null;
+    created_at: string;
+}

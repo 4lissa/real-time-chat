@@ -7,13 +7,14 @@ import { useServerStore } from "@/store/serverStore";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Copy, Check } from "lucide-react"; 
+import { Copy, Check } from "lucide-react";
+import { BanResponse } from "@/types/server";
 
 export default function ServerSettingsPage() {
     const params = useParams();
     const router = useRouter();
     const serverId = params.id as string;
-    const { getServer, updateServer, deleteServer, createInvitation, leaveServer, listMembers, updateMember, transferOwnership } = useServers();
+    const { getServer, updateServer, deleteServer, createInvitation, leaveServer, listMembers, updateMember, transferOwnership, listBans } = useServers();
     const { currentServer, members } = useServerStore();
     const { user } = useAuthStore();
     const [invitationCode, setInvitationCode] = useState<string | null>(null);
@@ -22,12 +23,19 @@ export default function ServerSettingsPage() {
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [success, setSuccess] = useState(false);
+    const [bans, setBans] = useState<BanResponse[]>([]);
     const myRole = members.find((m) => m.user_id === user?.id)?.role;
 
     useEffect(() => {
         getServer(serverId);
         listMembers(serverId);
     }, [serverId]);
+
+    useEffect(() => {
+        if (myRole === "owner" || myRole === "admin") {
+            listBans(serverId).then(setBans).catch(() => { });
+        }
+    }, [serverId, myRole]);
 
     useEffect(() => {
         if (currentServer) {
@@ -206,6 +214,37 @@ export default function ServerSettingsPage() {
                                             >
                                                 Transférer ownership
                                             </button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {(myRole === "owner" || myRole === "admin") && (
+                    <div className="bg-gradient-to-br from-[#f0eeff] via-[#e8e4ff] to-[#ddd6ff] rounded-2xl p-6 flex flex-col gap-4">
+                        <h2 className="font-semibold text-gray-700 text-center">Membres bannis</h2>
+                        <div className="flex flex-col gap-2">
+                            {bans.length === 0 ? (
+                                <p className="text-sm text-gray-400 text-center">Aucun membre banni</p>
+                            ) : (
+                                bans.map((ban) => (
+                                    <div key={ban.user_id} className="flex items-center gap-3 bg-white/50 rounded-lg px-4 py-3">
+                                        <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center text-red-400 font-bold text-xs">
+                                            {ban.username[0].toUpperCase()}
+                                        </div>
+                                        <div className="flex flex-col flex-1 min-w-0">
+                                            <span className="text-sm text-gray-600 font-medium">{ban.username}</span>
+                                            {ban.reason && (
+                                                <span className="text-xs text-gray-400 truncate">{ban.reason}</span>
+                                            )}
+                                            <span className="text-xs text-gray-400">
+                                                {ban.expires_at
+                                                    ? `Jusqu'au ${new Date(ban.expires_at).toLocaleDateString("fr-FR")}`
+                                                    : "Permanent"
+                                                }
+                                            </span>
                                         </div>
                                     </div>
                                 ))

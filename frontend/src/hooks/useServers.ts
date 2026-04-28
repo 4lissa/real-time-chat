@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { createServer as createServerApi, listServers as listServersApi, getServer as getServerApi, updateServer as updateServerApi, deleteServer as deleteServerApi, createInvitation as createInvitationApi, joinServer as joinServerApi, leaveServer as leaveServerApi, listMembers as listMembersApi, updateMember as updateMemberApi, transferOwnership as transferOwnershipApi } from "@/lib/api";
+import { createServer as createServerApi, listServers as listServersApi, getServer as getServerApi, updateServer as updateServerApi, deleteServer as deleteServerApi, createInvitation as createInvitationApi, joinServer as joinServerApi, leaveServer as leaveServerApi, listMembers as listMembersApi, updateMember as updateMemberApi, transferOwnership as transferOwnershipApi, listBans as listBansApi } from "@/lib/api";
 import { useServerStore } from "@/store/serverStore";
-import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, InvitationResponse } from "@/types/server";
+import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, InvitationResponse, BanResponse } from "@/types/server";
 
 export const useServers = () => {
     const { servers, currentServer, members, setServers, setCurrentServer, setMembers, addServer, removeServer, editServer } = useServerStore();
@@ -172,6 +172,20 @@ export const useServers = () => {
         }
     };
 
+    const listBans = async (serverId: string): Promise<BanResponse[]> => {
+        setIsLoading(true);
+        setError(null);
+        try {
+            return await listBansApi(serverId);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : "Une erreur est survenue";
+            setError(message);
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return {
         servers,
         currentServer,
@@ -189,5 +203,6 @@ export const useServers = () => {
         listMembers,
         updateMember,
         transferOwnership,
+        listBans,
     };
 };

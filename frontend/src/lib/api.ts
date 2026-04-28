@@ -1,6 +1,6 @@
 import { setTokens, getAccessToken, getRefreshToken, clearTokens } from "./auth";
 import { SignupRequest, LoginRequest, TokenRequest, AuthResponse, LoginResponse, RefreshResponse, UserResponse } from "@/types/auth";
-import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse } from "@/types/server";
+import { CreateServerRequest, UpdateServerRequest, JoinServerRequest, UpdateMemberRequest, ServerResponse, ServerDetailResponse, InvitationResponse, MemberResponse, MemberDetailResponse, BanResponse } from "@/types/server";
 import { CreateChannelRequest, UpdateChannelRequest, ChannelResponse } from "@/types/channel";
 import { SendMessageRequest, UpdateMessageRequest, MessageResponse } from "@/types/message";
 
@@ -150,6 +150,9 @@ export const banMember = (serverId: string, userId: string, reason?: string, dur
         method: "POST",
         body: JSON.stringify({ reason: reason ?? null, duration_days: durationDays ?? null }),
     });
+
+export const listBans = (serverId: string): Promise<BanResponse[]> =>
+    apiFetch<BanResponse[]>(`/servers/${serverId}/bans`);
 
 // Channel fetch
 
