@@ -1208,4 +1208,68 @@ mod tests {
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
     }
+
+    // Unban member tests
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_unban_member_success(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
+        ban_member(&pool, server.id, owner_id, member_id, None, None).await.unwrap();
+
+        let result = unban_member(&pool, server.id, owner_id, member_id).await;
+        assert!(result.is_ok());
+
+        let invitation2 = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        let rejoin = join_server(&pool, member_id, &invitation2.code).await;
+        assert!(rejoin.is_ok());
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_unban_member_not_banned(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
+
+        let result = unban_member(&pool, server.id, owner_id, member_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::NotFound(_)));
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn test_unban_member_not_admin(pool: PgPool) {
+        let owner_id = create_user(&pool, "owner@test.com").await;
+        let member_id = create_user(&pool, "member@test.com").await;
+        let other_id = create_user(&pool, "other@test.com").await;
+
+        let server = create_server(&pool, CreateServerRequest {
+            name: "Test Server".to_string(),
+            description: None,
+        }, owner_id).await.unwrap();
+
+        let invitation = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, member_id, &invitation.code).await.unwrap();
+        let invitation2 = create_invitation(&pool, server.id, owner_id).await.unwrap();
+        join_server(&pool, other_id, &invitation2.code).await.unwrap();
+        ban_member(&pool, server.id, owner_id, member_id, None, None).await.unwrap();
+
+        let result = unban_member(&pool, server.id, other_id, member_id).await;
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), AppError::Forbidden(_)));
+    }
 }    
