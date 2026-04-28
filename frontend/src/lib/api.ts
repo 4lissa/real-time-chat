@@ -142,6 +142,9 @@ export const updateMember = (serverId: string, userId: string, req: UpdateMember
 export const transferOwnership = (serverId: string, userId: string): Promise<void> =>
     apiFetch<void>(`/servers/${serverId}/transfer/${userId}`, { method: "POST" });
 
+export const kickMember = (serverId: string, userId: string): Promise<void> =>
+    apiFetch<void>(`/servers/${serverId}/members/${userId}`, { method: "DELETE" });
+
 // Channel fetch
 
 export const createChannel = (serverId: string, req: CreateChannelRequest): Promise<ChannelResponse> =>
