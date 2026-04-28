@@ -150,3 +150,12 @@ pub async fn list_bans(
     let bans = server_service::list_bans(&state.pool, server_id, auth_user.user_id).await?;
     Ok(Json(bans))
 }
+
+pub async fn unban_member(
+    State(state): State<Arc<AppState>>,
+    Extension(auth_user): Extension<AuthUser>,
+    Path((server_id, target_user_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, AppError> {
+    server_service::unban_member(&state.pool, server_id, auth_user.user_id, target_user_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

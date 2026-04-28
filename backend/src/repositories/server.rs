@@ -344,3 +344,22 @@ pub async fn find_bans(
     )).collect())
     .map_err(|e| AppError::InternalError(e.to_string()))
 }
+
+pub async fn unban_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    user_id: Uuid,
+) -> Result<(), AppError> {
+    sqlx::query!(
+        r#"
+        DELETE FROM server_bans
+        WHERE server_id = $1 AND user_id = $2
+        "#,
+        server_id,
+        user_id,
+    )
+    .execute(pool)
+    .await
+    .map_err(|e| AppError::InternalError(e.to_string()))?;
+    Ok(())
+}

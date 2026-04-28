@@ -470,6 +470,31 @@ pub async fn list_bans(
     }).collect())
 }
 
+pub async fn unban_member(
+    pool: &PgPool,
+    server_id: Uuid,
+    actor_id: Uuid,
+    target_id: Uuid,
+) -> Result<(), AppError> {
+    server_repo::find_by_id(pool, server_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Server not found".to_string()))?;
+
+    let actor = server_repo::get_member(pool, server_id, actor_id)
+        .await?
+        .ok_or_else(|| AppError::Forbidden("You are not a member of this server".to_string()))?;
+
+    if !permissions::can_kick(&actor.role) {
+        return Err(AppError::Forbidden("Only admins and owners can unban members".to_string()));
+    }
+
+    server_repo::get_active_ban(pool, server_id, target_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("No active ban found for this user".to_string()))?;
+
+    server_repo::unban_member(pool, server_id, target_id).await
+}
+
 // Tests unitaires
 
 #[cfg(test)]
