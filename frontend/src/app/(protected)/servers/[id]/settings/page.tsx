@@ -14,7 +14,7 @@ export default function ServerSettingsPage() {
     const params = useParams();
     const router = useRouter();
     const serverId = params.id as string;
-    const { getServer, updateServer, deleteServer, createInvitation, leaveServer, listMembers, updateMember, transferOwnership, listBans } = useServers();
+    const { getServer, updateServer, deleteServer, createInvitation, leaveServer, listMembers, updateMember, transferOwnership, listBans, unbanMember } = useServers();
     const { currentServer, members } = useServerStore();
     const { user } = useAuthStore();
     const [invitationCode, setInvitationCode] = useState<string | null>(null);
@@ -97,6 +97,13 @@ export default function ServerSettingsPage() {
         } catch (err) {
             console.error("Leave error:", err);
         }
+    };
+
+    const handleUnban = async (userId: string) => {
+        try {
+            await unbanMember(serverId, userId);
+            setBans((prev) => prev.filter((b) => b.user_id !== userId));
+        } catch { }
     };
 
     return (
@@ -246,6 +253,12 @@ export default function ServerSettingsPage() {
                                                 }
                                             </span>
                                         </div>
+                                        <button
+                                            onClick={() => handleUnban(ban.user_id)}
+                                            className="text-xs text-[#7C65F0] hover:underline whitespace-nowrap"
+                                        >
+                                            Débannir
+                                        </button>
                                     </div>
                                 ))
                             )}

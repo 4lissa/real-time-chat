@@ -154,6 +154,9 @@ export const banMember = (serverId: string, userId: string, reason?: string, dur
 export const listBans = (serverId: string): Promise<BanResponse[]> =>
     apiFetch<BanResponse[]>(`/servers/${serverId}/bans`);
 
+export const unbanMember = (serverId: string, userId: string): Promise<void> =>
+    apiFetch<void>(`/servers/${serverId}/members/${userId}/ban`, { method: "DELETE" });
+
 // Channel fetch
 
 export const createChannel = (serverId: string, req: CreateChannelRequest): Promise<ChannelResponse> =>
